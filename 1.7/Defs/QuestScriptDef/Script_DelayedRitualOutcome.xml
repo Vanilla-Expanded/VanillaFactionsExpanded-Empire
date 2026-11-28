@@ -3,6 +3,7 @@
 	<QuestScriptDef>
 		<defName>VFEE_DelayedGrandBallOutcome</defName>
 		<defaultChallengeRating>1</defaultChallengeRating>
+		<defaultHidden>true</defaultHidden>
 		<rootSelectionWeight>1.0</rootSelectionWeight>
 		<expireDaysRange>4~8</expireDaysRange>
 		<affectedByPopulation>true</affectedByPopulation>
@@ -38,6 +39,7 @@
 	<QuestScriptDef>
 		<defName>VFEE_DelayedArtExhibitOutcome</defName>
 		<defaultChallengeRating>1</defaultChallengeRating>
+		<defaultHidden>true</defaultHidden>
 		<rootSelectionWeight>1.0</rootSelectionWeight>
 		<expireDaysRange>4~8</expireDaysRange>
 		<affectedByPopulation>true</affectedByPopulation>

@@ -17,6 +17,9 @@ namespace VFEEmpire
             Slate slate = new();
             slate.Set("rewardGiver", leadNoble);
             slate.Set("marketValueRange", MarketValueRange, false);
+            //The gift goes to the map that hosted the event, not a random colony map
+            var map = leadNoble?.MapHeld;
+            if (map != null) slate.Set("map", map);
             var outcomeString = outcomeDef.outcomeChances.FirstOrDefault(x => x.positivityIndex == outcomeIndex).label;
             //The outcome label is a title ("Enjoyable"); the gift letter uses it mid-sentence
             slate.Set("outcome", outcomeString.UncapitalizeFirst());
@@ -29,14 +32,16 @@ namespace VFEEmpire
             get
             {
                 FloatRange floatRange = new();
-                if (outcomeIndex > 2)
+                // Outcome positivity indices are -2, -1, 1 and 2 (no 0), so the old "> 2" check sent every outcome,
+                // amazing ones included, to the 0..half branch below
+                if (outcomeIndex > 0)
                 {
                     floatRange.min = initMarkValue;
                     floatRange.max = initMarkValue * outcomeIndex * 1.5f;
                 }
                 else
                 {
-                    floatRange.min = 0;
+                    floatRange.min = initMarkValue/4;
                     floatRange.max = initMarkValue/2;
                 }
                 return floatRange;
