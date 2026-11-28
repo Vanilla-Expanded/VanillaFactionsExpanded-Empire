@@ -46,6 +46,7 @@ public class RoyalTitlePermitWorker_Stone : RoyalTitlePermitWorker_CallIgnoreTem
         info.innerContainer.TryAddRangeOrTransfer(things);
         info.spawnWipeMode = WipeMode.Vanish;
         DropPodUtility.MakeDropPodAt(cell, map, info);
+        Messages.Message("MessagePermitTransportDrop".Translate(faction.Named("FACTION")), new LookTargets(cell, map), MessageTypeDefOf.NeutralEvent);
     }
 }
 
