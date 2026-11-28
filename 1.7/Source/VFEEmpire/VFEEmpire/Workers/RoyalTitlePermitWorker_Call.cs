@@ -12,9 +12,16 @@ public abstract class RoyalTitlePermitWorker_Call : RoyalTitlePermitWorker_Targe
     {
         string label = def.LabelCap + ": ";
         if (AidDisabled_NewTemp(map, pawn, faction, out var reason))
+        {
             yield return new FloatMenuOption(def.LabelCap + ": " + reason, null);
-        else if (FillAidOption(pawn, faction, ref label, out var free))
-            yield return new FloatMenuOption(label, delegate
+            yield break;
+        }
+
+        // Like vanilla, show the option disabled when the pawn can't afford it, rather than hiding it.
+        var canUse = FillAidOption(pawn, faction, ref label, out var free);
+        yield return new FloatMenuOption(label, !canUse
+            ? null
+            : delegate
             {
                 targetingParameters = new TargetingParameters
                 {
