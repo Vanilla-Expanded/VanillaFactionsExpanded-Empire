@@ -426,6 +426,13 @@ namespace VFEEmpire
         {
             return true;
         }
+        public override void Cleanup()
+        {
+            base.Cleanup();
+            if (music is { Ended: false })
+                music.End();
+            music = null;
+        }
         public override bool ShouldRemovePawn(Pawn p, PawnLostCondition reason)
         {
             return p.Faction.IsPlayer || reason == PawnLostCondition.ExitedMap;
@@ -513,6 +520,11 @@ namespace VFEEmpire
 			if (stage >= danceStages.Count)
 			{
 				ToTopOfDance();
+				//ToTopOfDance ends the ball once its duration has passed, and StopDance
+				//already ended the music. Carrying on would start a new track after the
+				//ball is over. That always happens after a load, since music isn't saved
+				//and is null here.
+				if (danceFinished) return;
 			}
 			InterruptDancers();
             if (music == null)
@@ -521,15 +533,18 @@ namespace VFEEmpire
 				//during the dance arrives here with nothing playing. The branch
 				//below reads music.def, which would throw on that null, and
 				//StartDance will not run again to reassign it.
-				music = tracks.RandomElement().TrySpawnSustainer(SoundInfo.InMap(target.ToTargetInfo(Map)));
+				music = tracks.RandomElement().TrySpawnSustainer(SoundInfo.InMap(target.ToTargetInfo(Map), MaintenanceType.PerTick));
 				music?.Maintain();
             }
             else if (Rand.Bool)
             {
+				//PerTick like StartDance's track, so a track nothing maintains any more
+				//(for example the lord being removed some other way) fades out instead
+				//of playing forever.
 				var newTrack = tracks.Except(music.def).RandomElement();
 				music.End();
-				music = newTrack.TrySpawnSustainer(SoundInfo.InMap(target.ToTargetInfo(Map)));
-				music.Maintain();
+				music = newTrack.TrySpawnSustainer(SoundInfo.InMap(target.ToTargetInfo(Map), MaintenanceType.PerTick));
+				music?.Maintain();
             }
 		}
         public override string GetReport(Pawn pawn)
