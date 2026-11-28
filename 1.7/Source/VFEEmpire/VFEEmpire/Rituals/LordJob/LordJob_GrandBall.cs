@@ -323,6 +323,11 @@ namespace VFEEmpire
 
 			if (danceStarted && !danceFinished)
             {
+				//music is not saved, so after a load nothing plays until something starts it again. Waiting for StageSwap
+				//could leave the ball silent for a long time (it needs every dancer at their mark), so start it here.
+				//This also brings it back if anything else ended it.
+				if (music == null || music.Ended)
+					music = tracks.RandomElement().TrySpawnSustainer(SoundInfo.InMap(target.ToTargetInfo(Map), MaintenanceType.PerTick));
 				music?.Maintain();
 				outcome.Tick(this, 1f);
 				if(AllAtStart)
@@ -464,6 +469,16 @@ namespace VFEEmpire
 			if (music is { Ended: false })
 				music.End();
 
+			//The "CeremonyFinished" memo below takes the colonists out of the lord before the CheckForJobOverride at
+			//the end of this method, so a colonist musician never got re-checked and played until the job ran out.
+			//End it here while they're still listed. danceFinished is already set, so JobGiver_PlayInstrument won't
+			//give it back.
+			foreach (var pawn in lord.ownedPawns.Concat(colonistParticipants).Distinct().ToList())
+			{
+				if (pawn.CurJobDef == JobDefOf.Play_MusicalInstrument)
+					pawn.jobs?.EndCurrentJob(JobCondition.InterruptForced);
+			}
+
 			foreach (KeyValuePair<Pawn, int> keyValuePair in ballToil.Data.presentForTicks)
 			{
 				if (keyValuePair.Key != null && !keyValuePair.Key.Dead)
@@ -527,16 +542,9 @@ namespace VFEEmpire
 				if (danceFinished) return;
 			}
 			InterruptDancers();
-            if (music == null)
-            {
-				//music is not scribed while danceStarted is, so a save and load
-				//during the dance arrives here with nothing playing. The branch
-				//below reads music.def, which would throw on that null, and
-				//StartDance will not run again to reassign it.
-				music = tracks.RandomElement().TrySpawnSustainer(SoundInfo.InMap(target.ToTargetInfo(Map), MaintenanceType.PerTick));
-				music?.Maintain();
-            }
-            else if (Rand.Bool)
+            //LordJobTick starts the music before calling this, but TrySpawnSustainer can still return null, and the
+            //track change below reads music.def
+            if (music != null && Rand.Bool)
             {
 				//PerTick like StartDance's track, so a track nothing maintains any more
 				//(for example the lord being removed some other way) fades out instead
