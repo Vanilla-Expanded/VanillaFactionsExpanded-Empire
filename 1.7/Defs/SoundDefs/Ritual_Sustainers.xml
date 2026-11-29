@@ -17,6 +17,7 @@
         <distRange>30~120</distRange>
         <sustainAttack>3</sustainAttack>
         <sustainSkipFirstAttack>False</sustainSkipFirstAttack>
+        <muteWhenPaused>True</muteWhenPaused>
       </li>
     </subSounds>
     <sustainFadeoutTime>2.5</sustainFadeoutTime>
@@ -37,6 +38,7 @@
         <distRange>30~120</distRange>
         <sustainAttack>3</sustainAttack>
         <sustainSkipFirstAttack>False</sustainSkipFirstAttack>
+        <muteWhenPaused>True</muteWhenPaused>
       </li>
     </subSounds>
     <sustainFadeoutTime>2.5</sustainFadeoutTime>
@@ -57,6 +59,7 @@
         <distRange>30~120</distRange>
         <sustainAttack>3</sustainAttack>
         <sustainSkipFirstAttack>False</sustainSkipFirstAttack>
+        <muteWhenPaused>True</muteWhenPaused>
       </li>
     </subSounds>
     <sustainFadeoutTime>2.5</sustainFadeoutTime>
@@ -77,6 +80,7 @@
         <distRange>30~120</distRange>
         <sustainAttack>3</sustainAttack>
         <sustainSkipFirstAttack>False</sustainSkipFirstAttack>
+        <muteWhenPaused>True</muteWhenPaused>
       </li>
     </subSounds>
     <sustainFadeoutTime>2.5</sustainFadeoutTime>
