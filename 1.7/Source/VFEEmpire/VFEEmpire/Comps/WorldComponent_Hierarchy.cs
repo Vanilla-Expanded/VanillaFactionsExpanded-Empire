@@ -17,7 +17,7 @@ public class WorldComponent_Hierarchy : WorldComponent
     private static readonly Dictionary<RoyalTitleDef, int> titleIndices = new();
     public List<Pawn> TitleHolders = new();
     private bool initialized;
-    private bool releasedDeadNobles;
+    private bool releasedFormerNobles;
 
     // Temp collections reused by every refresh, so the daily check doesn't allocate them each time
     private static readonly List<Pawn>[] tmpHoldersByTitle;
@@ -49,11 +49,11 @@ public class WorldComponent_Hierarchy : WorldComponent
         if (empireNull)
             return;
 
-        if (!releasedDeadNobles)
+        if (!releasedFormerNobles)
         {
-            releasedDeadNobles = true;
-            // A new hierarchy has no dead nobles yet, only saves made before dead ones were released need this
-            if (initialized) ReleaseDeadNoblesFromOlderSaves();
+            releasedFormerNobles = true;
+            // A new hierarchy has no former nobles yet, only saves made before they were released need this
+            if (initialized) ReleaseFormerNoblesFromOlderSaves();
         }
 
         if (initialized) return;
@@ -62,11 +62,14 @@ public class WorldComponent_Hierarchy : WorldComponent
         RefreshPawns(false);
     }
 
-    // Older versions took dead nobles out of TitleHolders but left them as kept-forever world pawns, so they piled up
-    // over a long game. Once out of TitleHolders, the refresh never sees them again, so they're released here once.
-    // Only pawns the hierarchy made itself are touched (made from a kindForHierarchy and still holding an Empire title),
-    // so pawns that other mods or quests keep on purpose stay as they are.
-    private void ReleaseDeadNoblesFromOlderSaves()
+    // Older versions left nobles who left the hierarchy as kept-forever world pawns, so they piled up over a long game:
+    // - Dead nobles were taken out of TitleHolders without being released.
+    // - Retired nobles (downed or too old) were released while still in TitleHolders, so Patch_WorldPawns_PassToWorld
+    //   pinned them again. Downed ones can't be mothballed, so they were ticked every tick.
+    // Once out of TitleHolders, the refresh never sees them again, so they're released here once. Only pawns the
+    // hierarchy made itself are touched (made from a kindForHierarchy, never a colonist), so pawns that other mods or
+    // quests keep on purpose stay as they are.
+    private void ReleaseFormerNoblesFromOlderSaves()
     {
         var worldPawns = Find.WorldPawns;
         var empire = Faction.OfEmpire;
@@ -75,19 +78,38 @@ public class WorldComponent_Hierarchy : WorldComponent
             if (title.Ext()?.kindForHierarchy is { } kind)
                 hierarchyKinds.Add(kind);
 
-        var toRelease = worldPawns.ForcefullyKeptPawns.Where(pawn =>
-                pawn is { Dead: true, Discarded: false } &&
-                hierarchyKinds.Contains(pawn.kindDef) &&
-                pawn.royalty?.HasAnyTitleIn(empire) == true &&
-                !PawnUtility.EverBeenColonistOrTameAnimal(pawn) &&
-                !TitleHolders.Contains(pawn) &&
-                !QuestUtility.IsReservedByQuestOrQuestBeingGenerated(pawn))
-           .ToList();
+        var deadCount = 0;
+        var retiredCount = 0;
+        var toRelease = new List<Pawn>();
+        foreach (var pawn in worldPawns.ForcefullyKeptPawns)
+        {
+            if (pawn is not { Discarded: false } || !hierarchyKinds.Contains(pawn.kindDef) || pawn.royalty == null ||
+                PawnUtility.EverBeenColonistOrTameAnimal(pawn) || TitleHolders.Contains(pawn))
+                continue;
 
-        // Leave them for the world pawn GC, which still keeps any that a corpse, tale or relation refers to
+            var hasTitle = pawn.royalty.HasAnyTitleIn(empire);
+            if (pawn.Dead)
+            {
+                // Dead nobles kept their title
+                if (!hasTitle) continue;
+            }
+            // Retired nobles had their title taken away. Anyone who still has a title, or who is somewhere in play, is left alone.
+            else if (hasTitle || pawn.SpawnedOrAnyParentSpawned || pawn.IsCaravanMember())
+                continue;
+
+            if (QuestUtility.IsReservedByQuestOrQuestBeingGenerated(pawn)) continue;
+
+            toRelease.Add(pawn);
+            if (pawn.Dead) deadCount++;
+            else retiredCount++;
+        }
+
+        // Leave them for the world pawn GC, which still keeps any that something refers to, such as a corpse,
+        // a tale, a faction leader slot or a colonist's relation
         foreach (var pawn in toRelease) worldPawns.ForcefullyKeptPawns.Remove(pawn);
 
-        if (toRelease.Count > 0) Log.Message($"[VFEE] Released {toRelease.Count} dead nobles from kept-forever world pawns.");
+        if (toRelease.Count > 0)
+            Log.Message($"[VFEE] Released {toRelease.Count} former nobles from kept-forever world pawns ({deadCount} dead, {retiredCount} retired).");
     }
 
     private void InitializeTitles()
@@ -228,7 +250,7 @@ public class WorldComponent_Hierarchy : WorldComponent
         base.ExposeData();
         Scribe_Collections.Look(ref TitleHolders, "titleHolders", LookMode.Reference);
         Scribe_Values.Look(ref initialized, nameof(initialized));
-        Scribe_Values.Look(ref releasedDeadNobles, nameof(releasedDeadNobles));
+        Scribe_Values.Look(ref releasedFormerNobles, nameof(releasedFormerNobles));
     }
 
     private void CleanupTitleHolders(bool isDailyCheck)
