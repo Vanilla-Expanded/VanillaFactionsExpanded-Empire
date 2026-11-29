@@ -40,10 +40,16 @@ namespace VFEEmpire
 		public Dictionary<Pawn, Pawn> leadPartner = new();
 		private List<Pawn> tmpLeadPawn = new();
 		private List<Pawn> tmpPartPawn = new();
+		//JobGiver_Waltz only gives dance steps to pawns listed here, so if it's lost on load the dancers just stand
+		//at their marks (or drift off to spectate) until the next round picks new start positions
+		public Dictionary<Pawn, IntVec3> startPoses = new();
+		private List<Pawn> tmpStartPosePawns = new();
+		private List<IntVec3> tmpStartPoseCells = new();
 
 		//Not Exposed
 		private Dictionary<Pawn, List<Pawn>> dancedWith = new(); //not exposed, kind of a hassle and not worth it for effort
-		public Dictionary<Pawn, IntVec3> startPoses = new(); //Not exposed will regenerate if loaded at brief period where its needed
+		//Not saved: set on loading a save from before startPoses was saved, restarts the round on the next tick
+		private bool restartRound;
 		public const int duration = 9000;
 		public LordToil exitToil;
 		public LordToil_GrandBall_Dance ballToil;
@@ -86,9 +92,19 @@ namespace VFEEmpire
 			Scribe_Collections.Look(ref dancers, "dancers", LookMode.Reference);
 			Scribe_Collections.Look(ref colonistParticipants, "colonistParticipants", LookMode.Reference);
 			Scribe_Collections.Look(ref leadPartner, "leadPartner", LookMode.Reference,LookMode.Reference,ref tmpLeadPawn,ref tmpPartPawn);
+			Scribe_Collections.Look(ref startPoses, "startPoses", LookMode.Reference, LookMode.Value, ref tmpStartPosePawns, ref tmpStartPoseCells);
 			if(Scribe.mode == LoadSaveMode.PostLoadInit)
-            {				
-				danceArea = CellRect.FromLimits(daMinX, daMinZ,daMaxX,daMaxZ);				
+            {
+				danceArea = CellRect.FromLimits(daMinX, daMinZ,daMaxX,daMaxZ);
+				leadPartner ??= new();
+				if (startPoses == null)
+				{
+					//Saved before startPoses was saved. The dancers' current marks can't be recovered, so start the round over
+					startPoses = new();
+					restartRound = danceStarted && !danceFinished;
+				}
+				//A pawn that was discarded since comes back as a null key
+				startPoses.RemoveAll(x => x.Key == null);
 			}
 		}
         public LordJob_GrandBall(Pawn leadNoble, LocalTargetInfo targetinfo, Thing shuttle, string questEnded, Room ballRoom, List<IntVec3> danceFloor,CellRect rect)
@@ -321,6 +337,21 @@ namespace VFEEmpire
 				keptAwake = true;
 			}
 
+			if (restartRound)
+			{
+				restartRound = false;
+				if (danceStarted && !danceFinished)
+				{
+					stage = 0;
+					ticksThisRotation = 0;
+					startPoses.Clear();
+					highlightedPositions.Clear();
+					RemoveTags("AtStart");
+					RemoveTags("Arrived");
+					InterruptDancers();
+				}
+			}
+
 			if (danceStarted && !danceFinished)
             {
 				//music is not saved, so after a load nothing plays until something starts it again. Waiting for StageSwap
@@ -330,11 +361,17 @@ namespace VFEEmpire
 					music = tracks.RandomElement().TrySpawnSustainer(SoundInfo.InMap(target.ToTargetInfo(Map), MaintenanceType.PerTick));
 				music?.Maintain();
 				outcome.Tick(this, 1f);
+				if (lord.ticksInToil % 60 == 0)
+				{
+					CheckDancersAble();
+					if (danceFinished) return;
+				}
 				if(AllAtStart)
 					ticksThisRotation++;
-				if (ticksThisRotation > 300 || AllArrived)
+				//With nobody paired up AllArrived is always true, which would swap stages (and maybe the track) every tick
+				if (ticksThisRotation > 300 || (dancers.Count > 0 && AllArrived))
 				{
-					StageSwap();					
+					StageSwap();
 				}
 				ticksPassed++;
 			}
@@ -348,18 +385,34 @@ namespace VFEEmpire
             }
         }
 
+		//A noble in a mental state (an Alzheimer's confused wander, for example) or downed ignores their duty, so they'd
+		//never reach their mark. Each round waits for every dancer to be at theirs, so their partner and everyone else
+		//would stand at their marks until they recovered, which can take longer than the whole ball.
+		//The ball's nobles are never removed from the lord for this (ShouldRemovePawn), so it's handled here
+		public static bool CanDance(Pawn pawn) => pawn is { Spawned: true, Dead: false, Downed: false, InMentalState: false };
+
+		private void CheckDancersAble()
+		{
+			//Someone dancing can't anymore, or enough nobles are sitting out (recovered, or left without a partner) to
+			//make a new pair: start the round over with new partners
+			if (dancers.Any(x => !CanDance(x)) || nobles.Count(x => CanDance(x) && !dancers.Contains(x)) >= 2)
+			{
+				ToTopOfDance();
+				if (danceFinished) return;
+				InterruptDancers();
+			}
+		}
+
         public void SetPartners()
 		{
-			var pawns = nobles.InRandomOrder().ToList();
+			var pawns = nobles.Where(CanDance).InRandomOrder().ToList();
 			leadPartner.Clear();
 			tmpHasPartner.Clear();
-			foreach (var pawn in nobles.InRandomOrder())
+			foreach (var pawn in pawns.ToList())
 			{
-				List<Pawn> pastPartners = null;
                 if (tmpHasPartner.Contains(pawn)) { continue; }
-				if (dancedWith.ContainsKey(pawn))
+				if (dancedWith.TryGetValue(pawn, out var pastPartners))
 				{
-					pastPartners = dancedWith[pawn];
 					if (pastPartners.Count >= pawns.Except(pawn).Count())
                     {
 						pastPartners.Clear();
