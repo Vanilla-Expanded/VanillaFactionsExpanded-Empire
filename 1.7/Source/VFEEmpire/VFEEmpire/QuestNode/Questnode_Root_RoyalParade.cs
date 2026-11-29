@@ -278,6 +278,7 @@ public class QuestNode_Root_RoyalParade : QuestNode
         var questPart_RequirementsToShuttleLandingArea = new QuestPart_RequirementsToShuttleLandingArea();
         questPart_RequirementsToShuttleLandingArea.mapParent = map.Parent;
         quest.AddPart(questPart_RequirementsToShuttleLandingArea);
+        quest.AddPart(new QuestPart_RequirementsToAcceptParadeNoble { mapParent = map.Parent, stellarch = stellarch });
 
 
         //The success letter says the shuttle will depart on the player's command, which is

@@ -46,6 +46,7 @@
 	<VFEE.Parade.InvalidGuard>The stellarch does not trust {0} enough.</VFEE.Parade.InvalidGuard>
 	<VFEE.Parade.ChooseParticipants>Participants</VFEE.Parade.ChooseParticipants>
 	<VFEE.Parade.LandingAreaUnmet>a landing pad for the guests' shuttle, marked out by four powered ship landing beacons</VFEE.Parade.LandingAreaUnmet>
+	<VFEE.Parade.NobleUnmet>a colonist other than the stellarch who holds an Empire title, to join the parade as a noble</VFEE.Parade.NobleUnmet>
 	<VFEE.Parade.Reward.Label>Stellarch Ascension</VFEE.Parade.Reward.Label>
 	<VFEE.Parade.Reward.Description>Your stellarch will achieve ascension with passage off-world to progress further in the grand hierarchy, serving directly with the Emperor</VFEE.Parade.Reward.Description>
 	<VFEE.Parade.EndGame.Intro>{STELLARCH_nameDef} has ascended!</VFEE.Parade.EndGame.Intro>
