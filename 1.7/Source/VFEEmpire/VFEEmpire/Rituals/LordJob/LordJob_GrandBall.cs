@@ -240,7 +240,8 @@ namespace VFEEmpire
 			}, 60));
 			transition_BallInterupted.AddTrigger(new Trigger_PawnHarmed());
 			transition_BallInterupted.AddTrigger(new Trigger_PawnLostViolently());
-            transition_BallInterupted.AddTrigger(new Trigger_PawnLost(PawnLostCondition.InMentalState));
+			//No Trigger_PawnLost(InMentalState): nobles in a mental state stay in the lord, so it only ever fired for a
+			//colonist, and any colonist's break ended the ball, an untitled musician's too. Notify_PawnLost handles it
             transition_BallInterupted.AddTrigger(new Trigger_Signal(questEndedSignal));
             graph.transitions.Add(transition_BallInterupted);
 
@@ -460,10 +461,15 @@ namespace VFEEmpire
             {
                 colonistParticipants.Remove(p);
             }
-            //A guest killed at the ball fails it. Trigger_PawnLostViolently would also end it, but only after this, and
-            //restarting the round below first would end a ball past its duration as a success. It also misses deaths
-            //it doesn't count as violent, such as a roof collapse
-            if (condition == PawnLostCondition.Killed && !p.Faction.IsPlayer && danceStarted && !danceFinished)
+            //Both of these fail the ball, and are checked before the round restart below, which would end a ball past its
+            //duration as a success:
+            // - A guest killed at the ball. Trigger_PawnLostViolently would also end it, but only after this. It also misses
+            //   deaths it doesn't count as violent, such as a roof collapse.
+            // - A colonist's mental break, which takes them out of the ball, when no titled colonist is left to host it.
+            //   With one left the ball goes on, so an untitled musician's break no longer ends it
+            var hostsLost = condition == PawnLostCondition.InMentalState && p.Faction.IsPlayer
+                            && !lord.ownedPawns.Any(x => x.Faction.IsPlayer && (x.royalty?.HasAnyTitleIn(Faction.OfEmpire) ?? false));
+            if (danceStarted && !danceFinished && (hostsLost || (condition == PawnLostCondition.Killed && !p.Faction.IsPlayer)))
             {
                 dancers.Remove(p);
                 StopDance("CeremonyFailed");

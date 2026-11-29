@@ -492,6 +492,12 @@ public class LordJob_Parade : LordJob_Ritual, ILordJobGuestsLeaveOnShuttle
         //could be left on the map as the shuttle was sent and the credits rolled. Her death, arrest, kidnapping or
         //banishment fails the quest instead
         GuestShuttleUtility.ForgetGuest(shuttle, p, keepRequired: p == stellarch);
+        //A colonist's mental break takes them out of the parade. Like starting it, it needs the stellarch (her own break
+        //fails it through transition_ParadeInterupted) and at least one titled colonist following her, so it fails once the
+        //last of those has broken too
+        if (condition == PawnLostCondition.InMentalState && p.Faction.IsPlayer && p != stellarch && paradeStarted && !paradeFinished
+            && !lord.ownedPawns.Any(x => x.Faction.IsPlayer && x != stellarch && !assignedGuards.Contains(x) && (x.royalty?.HasAnyTitleIn(Faction.OfEmpire) ?? false)))
+            StopParade("CeremonyFailed");
         p.jobs?.CheckForJobOverride();
     }
 

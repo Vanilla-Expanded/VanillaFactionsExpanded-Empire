@@ -396,6 +396,10 @@ public class LordJob_ArtExhibit : LordJob_Ritual, ILordJobGuestsLeaveOnShuttle
         //as violent, such as a roof collapse
         if (condition == PawnLostCondition.Killed && !p.Faction.IsPlayer && exhibitStarted && !exhibitFinished)
             StopExhibit(SignalCeremonyFailed);
+        //The host leaving (a mental break, for example) left nobody presenting until the next piece, when another titled
+        //colonist took over or the exhibit failed. Do that now, so it goes on while someone can still lead it
+        else if (p == host && exhibitStarted && !exhibitFinished && !EnsureHostIsValid())
+            StopExhibit(SignalCeremonyFailed);
         if (!p.Faction.IsPlayer) GuestShuttleUtility.ForgetGuest(shuttle, p);
         p.jobs?.CheckForJobOverride();
     }
