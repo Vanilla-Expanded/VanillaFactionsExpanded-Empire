@@ -9,15 +9,21 @@ namespace VFEEmpire;
 public class RitualOutcomeEffectWorker_ArtExhibit : RitualOutcomeEffectWorker_FromQuality
 {
     private float progress;
+    private bool failed;
 
     public RitualOutcomeEffectWorker_ArtExhibit() { }
 
     public RitualOutcomeEffectWorker_ArtExhibit(RitualOutcomeEffectDef def) : base(def) { }
 
-    public override void Apply(float progress, Dictionary<Pawn, int> totalPresence, LordJob_Ritual jobRitual)
+    public override void Apply(float progress, Dictionary<Pawn, int> totalPresence, LordJob_Ritual jobRitual) => Apply(progress, totalPresence, jobRitual, false);
+
+    //A failed exhibit (a guest killed or hurt, the gallery ruined, the player cancelling it) gets the worst outcome, even
+    //when it failed with the last piece's time already run
+    public void Apply(float progress, Dictionary<Pawn, int> totalPresence, LordJob_Ritual jobRitual, bool failed)
     {
         var dance = jobRitual as LordJob_ArtExhibit;
         this.progress = progress;
+        this.failed = failed;
         var quality = GetQuality(dance, progress);
         LookTargets lookTargets = dance.target.ToTargetInfo(dance.Map);
         var outcome = GetOutcome(quality, dance);
@@ -67,7 +73,7 @@ public class RitualOutcomeEffectWorker_ArtExhibit : RitualOutcomeEffectWorker_Fr
 
     protected override bool OutcomePossible(RitualOutcomePossibility chance, LordJob_Ritual ritual)
     {
-        if (progress < 1f && chance.positivityIndex != -2) return false;
+        if ((failed || progress < 1f) && chance.positivityIndex != -2) return false;
         return true;
     }
 }

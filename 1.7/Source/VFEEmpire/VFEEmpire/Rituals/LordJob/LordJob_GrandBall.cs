@@ -13,9 +13,10 @@ namespace VFEEmpire
 
 
     [StaticConstructorOnStartup]
-	public class LordJob_GrandBall : LordJob_Ritual
+	public class LordJob_GrandBall : LordJob_Ritual, ILordJobGuestsLeaveOnShuttle
 	{
 		//Exposed
+		private bool releasedByQuest;
 		public Pawn leadNoble;
 		public LocalTargetInfo target;
 		public Thing shuttle;
@@ -82,6 +83,7 @@ namespace VFEEmpire
 			Scribe_Values.Look(ref ticksThisRotation, "ticksThisRotation");
 			Scribe_Values.Look(ref questEndedSignal, "questEndedSignal");
 			Scribe_Values.Look(ref flip, "flip");
+			Scribe_Values.Look(ref releasedByQuest, "releasedByQuest");
 			Scribe_Values.Look(ref daMinX, "daMinX");
 			Scribe_Values.Look(ref daMaxX, "daMaxX");
 			Scribe_Values.Look(ref daMinZ, "daMinZ");
@@ -383,6 +385,7 @@ namespace VFEEmpire
                 if (music is { Ended: false })
                     music.End();
             }
+            else GuestShuttleUtility.TickReleasedLord(lord);
         }
 
 		//A noble in a mental state (an Alzheimer's confused wander, for example) or downed ignores their duty, so they'd
@@ -453,25 +456,30 @@ namespace VFEEmpire
 				nobles.Remove(p);
                 
             }
-            if (dancers.Contains(p))
-            {
-                dancers.Remove(p);
-                ToTopOfDance();
-                InterruptDancers();
-            }
             if (colonistParticipants.Contains(p))
             {
                 colonistParticipants.Remove(p);
             }
-            //Same two lines LordJob_Parade.Notify_PawnLost ends with. Without them a
-            //noble who leaves on foot stays in requiredPawns, AllRequiredThingsLoaded
-            //never comes true, and since the ball's ShipJob_WaitForever has
-            //leaveImmediatelyWhenSatisfied set, that both blocks SendAway and hides the
-            //Send shuttle gizmo, so the shuttle is stranded with no way to send it.
-            var compShuttle = shuttle.TryGetComp<CompShuttle>();
-            if (compShuttle.requiredPawns.Contains(p)) compShuttle.requiredPawns.Remove(p);
-            p.jobs.StopAll();
+            //A guest killed at the ball fails it. Trigger_PawnLostViolently would also end it, but only after this, and
+            //restarting the round below first would end a ball past its duration as a success. It also misses deaths
+            //it doesn't count as violent, such as a roof collapse
+            if (condition == PawnLostCondition.Killed && !p.Faction.IsPlayer && danceStarted && !danceFinished)
+            {
+                dancers.Remove(p);
+                StopDance("CeremonyFailed");
+            }
+            else if (dancers.Contains(p))
+            {
+                dancers.Remove(p);
+                ToTopOfDance();
+                if (!danceFinished) InterruptDancers();
+            }
+            GuestShuttleUtility.ForgetGuest(shuttle, p);
+            p.jobs?.StopAll();
         }
+
+        public bool GuestsStillHere => GuestShuttleUtility.GuestsStillHere(lord, exitToil, shuttle);
+        public bool ReleasedByQuest { get => releasedByQuest; set => releasedByQuest = value; }
 		protected override bool IsInvited(Pawn p)
 		{
 			if (!base.IsInvited(p)) return false;
@@ -491,9 +499,11 @@ namespace VFEEmpire
                 music.End();
             music = null;
         }
+        //Downed and mentally broken nobles stay in the lord so they're taken home with the rest. A dead one has to leave
+        //it: kept, the lord never heard of the death, so nothing at the ball reacted to it until the quest failed
         public override bool ShouldRemovePawn(Pawn p, PawnLostCondition reason)
         {
-            return p.Faction.IsPlayer || reason == PawnLostCondition.ExitedMap;
+            return p.Faction.IsPlayer || reason == PawnLostCondition.ExitedMap || reason == PawnLostCondition.Killed;
         }
 		public void StartDance()
 		{
@@ -549,7 +559,7 @@ namespace VFEEmpire
 				}
 			}
 			totalPresenceTmp.RemoveAll((tp) => tp.Value < 2500);
-			outcome.Apply((float)ticksPassed / duration, totalPresenceTmp, this);
+			outcome.Apply((float)ticksPassed / duration, totalPresenceTmp, this, signal == "CeremonyFailed");
 			outcome.ResetCompDatas();
 			lord.ReceiveMemo("CeremonyFinished");
 			QuestUtility.SendQuestTargetSignals(lord.questTags, signal, lord.Named("SUBJECT"));
@@ -718,7 +728,8 @@ namespace VFEEmpire
                     {
 						Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation("VFEE.GrandBall.Cancel.Confirm".Translate(), () =>
 						{
-							StopDance("CeremonyFailed");
+							//Past its duration the ball is only finishing its last round, and would end as a success when it does
+							StopDance(ticksPassed >= duration ? "CeremonySuccess" : "CeremonyFailed");
 						}));
                     },
 					hotKey = KeyBindingDefOf.Misc6

@@ -8,15 +8,22 @@ namespace VFEEmpire;
 public class RitualOutcomeEffectWorker_GrandBall : RitualOutcomeEffectWorker_FromQuality
 {
     private float progress;
+    private bool failed;
 
     public RitualOutcomeEffectWorker_GrandBall() { }
 
     public RitualOutcomeEffectWorker_GrandBall(RitualOutcomeEffectDef def) : base(def) { }
 
-    public override void Apply(float progress, Dictionary<Pawn, int> totalPresence, LordJob_Ritual jobRitual)
+    public override void Apply(float progress, Dictionary<Pawn, int> totalPresence, LordJob_Ritual jobRitual) => Apply(progress, totalPresence, jobRitual, false);
+
+    //A ball that failed (a guest killed or hurt, the ballroom ruined, the player cancelling it) can still have run its full
+    //duration, since the ball only ends at the end of a round. Only an incomplete one was limited to the worst outcome, so
+    //killing a guest during the last round ended it with a good one
+    public void Apply(float progress, Dictionary<Pawn, int> totalPresence, LordJob_Ritual jobRitual, bool failed)
     {
         var dance = jobRitual as LordJob_GrandBall;
         this.progress = progress;
+        this.failed = failed;
         var quality = GetQuality(dance, progress);
         LookTargets lookTargets = dance.target.ToTargetInfo(dance.Map);
         var outcome = GetOutcome(quality, dance);
@@ -62,7 +69,7 @@ public class RitualOutcomeEffectWorker_GrandBall : RitualOutcomeEffectWorker_Fro
 
     protected override bool OutcomePossible(RitualOutcomePossibility chance, LordJob_Ritual ritual)
     {
-        if (progress < 1f && chance.positivityIndex != -2) return false;
+        if ((failed || progress < 1f) && chance.positivityIndex != -2) return false;
         return true;
     }
 }

@@ -10,8 +10,11 @@ using Verse.Sound;
 namespace VFEEmpire;
 
 [StaticConstructorOnStartup]
-public class LordJob_Parade : LordJob_Ritual
+public class LordJob_Parade : LordJob_Ritual, ILordJobGuestsLeaveOnShuttle
 {
+    //Exposed
+    private bool releasedByQuest;
+
     public static readonly int duration = 30000;
     private static readonly int raidSpawn = 7500;
     private static readonly int bombSpawn = 12500;
@@ -120,6 +123,7 @@ public class LordJob_Parade : LordJob_Ritual
         Scribe_Values.Look(ref questEndedSignal, "questEndedSignal");
         Scribe_Values.Look(ref ticksThisRotation, "ticksThisRotation");
         Scribe_Values.Look(ref stage, "stage");
+        Scribe_Values.Look(ref releasedByQuest, "releasedByQuest");
 
         Scribe_Collections.Look(ref nobles, "nobles", LookMode.Reference);
         Scribe_Collections.Look(ref guards, "guards", LookMode.Reference);
@@ -360,6 +364,8 @@ public class LordJob_Parade : LordJob_Ritual
             if (ticksPassed == bombSpawn) SpawnBomb();
             if (ticksPassed == murders) Murderers();
         }
+
+        GuestShuttleUtility.TickReleasedLord(lord);
     }
 
     public void CheckForEffect()
@@ -481,14 +487,16 @@ public class LordJob_Parade : LordJob_Ritual
     {
         if (nobles.Contains(p) && ticksPassed < duration) nobles.Remove(p);
         if (guards.Contains(p)) guards.Remove(p);
-        var compShuttle = shuttle.TryGetComp<CompShuttle>();
         //Once the parade is over the shuttle waits for the stellarch whatever takes her out of it: a need or a wound, the
         //shuttle's Load button, which gives everyone it loads a lord of their own, or going down. Struck off its list, she
         //could be left on the map as the shuttle was sent and the credits rolled. Her death, arrest, kidnapping or
         //banishment fails the quest instead
-        if (compShuttle.requiredPawns.Contains(p) && p != stellarch) compShuttle.requiredPawns.Remove(p);
+        GuestShuttleUtility.ForgetGuest(shuttle, p, keepRequired: p == stellarch);
         p.jobs?.CheckForJobOverride();
     }
+
+    public bool GuestsStillHere => GuestShuttleUtility.GuestsStillHere(lord, exitToil, shuttle);
+    public bool ReleasedByQuest { get => releasedByQuest; set => releasedByQuest = value; }
 
     public override void Notify_InMentalState(Pawn pawn, MentalStateDef stateDef)
     {

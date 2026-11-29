@@ -10,8 +10,11 @@ using Verse.Sound;
 namespace VFEEmpire;
 
 [StaticConstructorOnStartup]
-public class LordJob_ArtExhibit : LordJob_Ritual
+public class LordJob_ArtExhibit : LordJob_Ritual, ILordJobGuestsLeaveOnShuttle
 {
+    //Exposed
+    private bool releasedByQuest;
+
     //Not Exposed
     public const int duration = 25000;
     public const string MemoCeremonyStarted = "CeremonyStarted";
@@ -114,6 +117,7 @@ public class LordJob_ArtExhibit : LordJob_Ritual
         Scribe_Values.Look(ref questEndedSignal, "questEndedSignal");
         Scribe_Values.Look(ref ticksThisRotation, "ticksThisRotation");
         Scribe_Values.Look(ref stage, "stage");
+        Scribe_Values.Look(ref releasedByQuest, "releasedByQuest");
 
         Scribe_Collections.Look(ref nobles, "nobles", LookMode.Reference);
         Scribe_Collections.Look(ref artPieces, "artPieces", LookMode.Reference);
@@ -300,7 +304,7 @@ public class LordJob_ArtExhibit : LordJob_Ritual
             }
 
         totalPresenceTmp.RemoveAll(tp => tp.Value < 2500);
-        outcome.Apply(ticksPassed / (float)duration, totalPresenceTmp, this);
+        outcome.Apply(ticksPassed / (float)duration, totalPresenceTmp, this, signal == SignalCeremonyFailed);
         outcome.ResetCompDatas();
         lord.ReceiveMemo(MemoCeremonyFinished);
         QuestUtility.SendQuestTargetSignals(lord.questTags, signal, lord.Named("SUBJECT"));
@@ -338,6 +342,8 @@ public class LordJob_ArtExhibit : LordJob_Ritual
                 ticksThisRotation = 0;
             }
         }
+
+        GuestShuttleUtility.TickReleasedLord(lord);
     }
 
     public void SetPresenters()
@@ -386,10 +392,21 @@ public class LordJob_ArtExhibit : LordJob_Ritual
             nobles.Remove(p);
             colonistParticipants.Remove(p);
         }
+        //A guest killed at the exhibit fails it. Trigger_PawnLostViolently ends it too, but misses deaths it doesn't count
+        //as violent, such as a roof collapse
+        if (condition == PawnLostCondition.Killed && !p.Faction.IsPlayer && exhibitStarted && !exhibitFinished)
+            StopExhibit(SignalCeremonyFailed);
+        if (!p.Faction.IsPlayer) GuestShuttleUtility.ForgetGuest(shuttle, p);
         p.jobs?.CheckForJobOverride();
     }
 
-    public override bool ShouldRemovePawn(Pawn p, PawnLostCondition reason) => p.Faction.IsPlayer || reason == PawnLostCondition.ExitedMap;
+    //Downed and mentally broken nobles stay in the lord so they're taken home with the rest. A dead one has to leave
+    //it: kept, the lord never heard of the death, so nothing at the exhibit reacted to it until the quest failed
+    public override bool ShouldRemovePawn(Pawn p, PawnLostCondition reason) =>
+        p.Faction.IsPlayer || reason == PawnLostCondition.ExitedMap || reason == PawnLostCondition.Killed;
+
+    public bool GuestsStillHere => GuestShuttleUtility.GuestsStillHere(lord, exitToil, shuttle);
+    public bool ReleasedByQuest { get => releasedByQuest; set => releasedByQuest = value; }
 
     public override string GetReport(Pawn pawn) => "LordReportAttending".Translate("VFEE.ArtExhibit.Label".Translate());
 

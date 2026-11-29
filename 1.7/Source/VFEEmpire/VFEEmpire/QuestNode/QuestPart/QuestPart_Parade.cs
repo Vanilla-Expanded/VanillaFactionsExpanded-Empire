@@ -40,10 +40,7 @@ namespace VFEEmpire
         {
             base.Cleanup();
             Find.SignalManager.SendSignal(new Signal(questTag + ".QuestEnded", quest.Named("SUBJECT")));
-            if (lord != null && Map.lordManager?.lords?.Contains(lord) == true)//The lord never gets removed due to Lord:CanExistWithoutPawns
-            {
-                Map.lordManager.RemoveLord(lord);
-            }
+            GuestShuttleUtility.EndLordForQuest(Map, lord);
 
             lord = null;
         }
