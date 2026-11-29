@@ -89,7 +89,12 @@ public class QuestNode_Root_DeserterHideout : QuestNode
                 mustBeWorldPawn = true,
                 canGeneratePawn = true
             });
-            if (cataphract != null) cataphracts.Add(cataphract);
+            if (cataphract != null)
+            {
+                cataphracts.Add(cataphract);
+                // Same as vanilla quest helpers, so their weapons are useless to the player if they die
+                BiocodeEquipment(cataphract);
+            }
         }
 
         slate.Set("alliesCount", alliesCount);
@@ -159,6 +164,21 @@ public class QuestNode_Root_DeserterHideout : QuestNode
             mapParent = site
         };
         quest.AddPart(joinPlayer);
+        // Make the cataphracts temporary quest helpers with the Empire as their home faction, like vanilla's Util_GenerateHelpers.
+        // This prevents them from affecting the colony's ideoligion, stops the player from taking their gear,
+        // and makes harmful operations on them count as violations against the Empire.
+        var extraFaction = new QuestPart_ExtraFaction_LockedEquipment
+        {
+            extraFaction = new ExtraFaction(Faction.OfEmpire, ExtraFactionType.HomeFaction),
+            areHelpers = true,
+            inSignalsRemovePawn =
+            [
+                QuestGenUtility.HardcodedSignalWithQuestID("cataphracts.RanWild"),
+                QuestGenUtility.HardcodedSignalWithQuestID("cataphracts.BecameMutant")
+            ]
+        };
+        extraFaction.affectedPawns.AddRange(cataphracts);
+        quest.AddPart(extraFaction);
         quest.SetAllApparelLocked(cataphracts);
         quest.AddShipJob(transportShip, ShipJobDefOf.Unload);
         quest.AddShipJob_FlyAway(transportShip, -1, null, TransportShipDropMode.None);
@@ -196,6 +216,14 @@ public class QuestNode_Root_DeserterHideout : QuestNode
         var rules = new List<Rule>();
         rules.AddRange(GrammarUtility.RulesForWorldObject("site", site));
         QuestGen.AddQuestDescriptionRules(rules);
+    }
+
+    private static void BiocodeEquipment(Pawn pawn)
+    {
+        if (pawn.equipment == null) return;
+        foreach (var equipment in pawn.equipment.AllEquipmentListForReading)
+            if (equipment.TryGetComp<CompBiocodable>() is { Biocodable: true, Biocoded: false } comp)
+                comp.CodeFor(pawn);
     }
 
     //Based on the Mission_BanditCamp as base
