@@ -46,7 +46,7 @@ public class JobDriver_WaltzDip : JobDriver
         startCarry.tickAction = () => { pawn.Rotation = Rot4.East; };
         startCarry.handlingFacing = true;
         yield return startCarry;
-        var toil = new Toil();
+        var toil = ToilMaker.MakeToil();
         toil.tickAction = delegate
         {
             pawn.Rotation = Rot4.East;

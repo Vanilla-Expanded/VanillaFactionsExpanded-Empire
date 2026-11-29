@@ -20,7 +20,7 @@ namespace VFEEmpire
 		{
 
 			yield return Toils_Goto.GotoCell(TargetIndex.A, PathEndMode.OnCell);
-			Toil wait = new Toil();
+			Toil wait = ToilMaker.MakeToil();
 			wait.tickAction = delegate ()
 			{
 				ticksToRotate++;

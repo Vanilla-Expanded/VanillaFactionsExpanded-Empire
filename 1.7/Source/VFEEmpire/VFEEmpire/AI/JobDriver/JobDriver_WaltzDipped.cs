@@ -32,7 +32,7 @@ namespace VFEEmpire
 		{
 
 			this.FailOnDanceOver(TargetIndex.A);
-			Toil toil = new Toil();
+			Toil toil = ToilMaker.MakeToil();
 			toil.initAction = () =>
 			{
 				pawn.jobs.posture = PawnPosture.LayingOnGroundFaceUp;

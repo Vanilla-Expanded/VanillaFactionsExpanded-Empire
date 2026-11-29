@@ -30,7 +30,7 @@ namespace VFEEmpire
 			this.FailOnDanceOver(TargetIndex.B);
 			Toil toilGoto = Toils_Goto.GotoCell(TargetIndex.A, PathEndMode.OnCell);
 			yield return toilGoto;
-			Toil toil = new Toil();
+			Toil toil = ToilMaker.MakeToil();
 			toil.initAction = () =>
 			{
 				var dance = pawn.GetLord()?.LordJob as LordJob_GrandBall;

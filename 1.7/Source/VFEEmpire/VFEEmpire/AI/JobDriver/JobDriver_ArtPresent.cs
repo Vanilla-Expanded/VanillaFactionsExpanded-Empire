@@ -22,7 +22,7 @@ namespace VFEEmpire
 
 			this.FailOnDestroyedOrNull(TargetIndex.B);
 			yield return Toils_Goto.GotoCell(TargetIndex.A, PathEndMode.OnCell);
-			Toil toil = new Toil();
+			Toil toil = ToilMaker.MakeToil();
 			toil.tickAction = delegate ()
 			{
 				pawn.GainComfortFromCellIfPossible(1);

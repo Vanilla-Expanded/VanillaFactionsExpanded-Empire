@@ -33,7 +33,7 @@ namespace VFEEmpire
 		{
 
 			this.FailOnDanceOver(TargetIndex.A);
-			Toil toil = new Toil();
+			Toil toil = ToilMaker.MakeToil();
 			toil.tickAction = delegate ()
 			{
 				this.pawn.rotationTracker.FaceTarget(Partner);

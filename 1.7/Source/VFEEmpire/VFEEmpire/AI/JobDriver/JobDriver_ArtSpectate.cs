@@ -35,7 +35,7 @@ namespace VFEEmpire
 			//action runs, so this also keeps the exhibit non-null below.
 			this.FailOn(() => Exhibit == null);
 			yield return Toils_Goto.GotoCell(TargetIndex.A, PathEndMode.OnCell);
-			Toil toil = new Toil();
+			Toil toil = ToilMaker.MakeToil();
 			toil.initAction = () => talkToNeighborInterval = talkToRange.RandomInRange;
 			toil.tickAction = delegate ()
 			{				
