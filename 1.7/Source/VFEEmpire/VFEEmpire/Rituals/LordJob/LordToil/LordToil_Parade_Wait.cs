@@ -102,7 +102,7 @@ public class LordToil_Parade_Wait : LordToil_Wait
             if (!pawn.Awake()) RestUtility.WakeUp(pawn);
         }
 
-        parade.nobles.OrderByDescending(x => x.royalty.MostSeniorTitle.def.seniority);
+        //LordToil_Parade_Start rebuilds nobles (sorted by seniority) when the parade starts
         lord.ReceiveMemo(LordJob_Parade.MemoCeremonyStarted);
     }
 }

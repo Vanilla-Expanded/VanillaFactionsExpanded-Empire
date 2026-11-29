@@ -52,7 +52,10 @@ namespace VFEEmpire
             if (!ritual.paradeStarted)
             {
                 ritual.paradeStarted = true;
-                ritual.nobles = lord.ownedPawns.Where(x => x.royalty?.HasAnyTitleIn(Faction.OfEmpire) ?? false).ToList();
+                //Most senior first: JobGiver_ParadeFollow lines the nobles up behind the stellarch in this order
+                ritual.nobles = lord.ownedPawns.Where(x => x.royalty?.HasAnyTitleIn(Faction.OfEmpire) ?? false)
+                    .OrderByDescending(x => x.royalty.GetCurrentTitle(Faction.OfEmpire)?.seniority ?? 0)
+                    .ToList();
             }
             //CheckForJobOverride can take a pawn out of the lord, so this loops over a copy
             foreach (var pawn in lord.ownedPawns.ListFullCopy())

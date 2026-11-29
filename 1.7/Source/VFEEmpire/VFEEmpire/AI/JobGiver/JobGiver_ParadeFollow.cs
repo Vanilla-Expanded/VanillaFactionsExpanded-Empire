@@ -56,7 +56,13 @@ namespace VFEEmpire
 			//rotated by which way the stellarch is heading
 			bool Orderspot(out IntVec3 cell)
             {
-				var index = parade.nobles.FindIndex(x => x == pawn);
+				//The stellarch is in nobles too but leads, so they don't take up a slot in the formation
+				var index = 0;
+				foreach (var noble in parade.nobles)
+				{
+					if (noble == pawn) break;
+					if (noble != parade.stellarch) index++;
+				}
 				var stellarchPos = parade.stellarch.Position;	
 				var zOffset = index / 3 + 1;
 				var xOffset = index % 3 - 1;
