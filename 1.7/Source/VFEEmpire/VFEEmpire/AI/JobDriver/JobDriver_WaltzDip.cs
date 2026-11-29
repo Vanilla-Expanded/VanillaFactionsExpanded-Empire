@@ -39,7 +39,7 @@ public class JobDriver_WaltzDip : JobDriver
 
     protected override IEnumerable<Toil> MakeNewToils()
     {
-        this.FailOnDowned(TargetIndex.A);
+        this.FailOnDanceOver(TargetIndex.A);
         var toilGoto = Toils_Goto.GotoCell(TargetIndex.C, PathEndMode.OnCell);
         yield return toilGoto;
         var startCarry = Toils_Haul.StartCarryThing(TargetIndex.A);

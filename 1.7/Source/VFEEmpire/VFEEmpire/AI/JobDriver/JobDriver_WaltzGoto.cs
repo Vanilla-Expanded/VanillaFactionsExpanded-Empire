@@ -32,7 +32,7 @@ namespace VFEEmpire
 		protected override IEnumerable<Toil> MakeNewToils()
 		{
 
-			this.FailOnDowned(TargetIndex.A);
+			this.FailOnDanceOver(TargetIndex.A);
 			Toil toilGoto = Toils_Goto.GotoCell(TargetIndex.B, PathEndMode.OnCell);
 			toilGoto.tickAction = delegate ()
 			{

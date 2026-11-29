@@ -27,7 +27,7 @@ namespace VFEEmpire
 		protected override IEnumerable<Toil> MakeNewToils()
 		{
 
-			this.FailOnDowned(TargetIndex.B);
+			this.FailOnDanceOver(TargetIndex.B);
 			Toil toilGoto = Toils_Goto.GotoCell(TargetIndex.A, PathEndMode.OnCell);
 			yield return toilGoto;
 			Toil toil = new Toil();
