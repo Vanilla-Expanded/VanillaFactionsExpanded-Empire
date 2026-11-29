@@ -125,7 +125,7 @@ public class WorldComponent_Hierarchy : WorldComponent
     public override void WorldComponentTick()
     {
         base.WorldComponentTick();
-        if (Faction.OfEmpire != null && Find.TickManager.TicksGame % 60000 == 2500) RefreshPawns(true);
+        if (Faction.OfEmpire != null && Find.TickManager.TicksGame % 60000 == 2709) RefreshPawns(true);
     }
 
     private void FillTitles()
