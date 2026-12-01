@@ -22,6 +22,7 @@ public class WorldComponent_Vassals : WorldComponent
 
     public TitheInfo GetTitheInfo(Settlement settlement)
     {
+        if (settlement == null) return null;
         if (titheInfo.TryGetValue(settlement, out var info)) return info;
         var type = DefDatabase<TitheTypeDef>.AllDefs.RandomElement();
         info = new()
@@ -56,17 +57,28 @@ public class WorldComponent_Vassals : WorldComponent
     public override void ExposeData()
     {
         base.ExposeData();
+        // Destroyed settlements are saved as null references, which would be null keys (and errors) when loading
+        if (Scribe.mode == LoadSaveMode.Saving)
+            RemoveDestroyedSettlements();
+
         Scribe_Collections.Look(ref titheInfo, nameof(titheInfo), LookMode.Reference, LookMode.Deep, ref keys, ref values);
+
+        if (Scribe.mode == LoadSaveMode.PostLoadInit)
+            titheInfo ??= new();
     }
+
+    private void RemoveDestroyedSettlements() => titheInfo.RemoveAll(kv => kv.Key is not { Destroyed: false } || kv.Value?.Settlement is not { Destroyed: false });
 
     public override void WorldComponentTick()
     {
         base.WorldComponentTick();
-        if (Find.TickManager.TicksGame % 60000 == 0) DoDay();
+        if (Find.TickManager.TicksGame % GenDate.TicksPerDay == 13442) DoDay();
     }
 
     private void DoDay()
     {
+        // Stop delivering tithes from settlements that no longer exist
+        RemoveDestroyedSettlements();
         foreach (var (_, info) in titheInfo)
         {
             if (info.Lord == null) continue;
