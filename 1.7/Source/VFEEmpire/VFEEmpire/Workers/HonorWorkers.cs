@@ -25,15 +25,54 @@ public class Honor_Child : Honor
         EmpireUtility.AllColonistsWithTitle().FirstOrDefault(p => p?.relations?.GetFirstDirectRelationPawn(PawnRelationDefOf.Parent) != null)
      ?? base.ExamplePawn;
 
-    public override IEnumerable<NamedArgument> GetArguments() =>
-        base.GetArguments()
+    // Not saved. The last parent used for the label, so the label can still
+    // name them in the message sent when the parent is removed from the game.
+    private Pawn lastParent;
+
+    public override IEnumerable<NamedArgument> GetArguments()
+    {
+        var parent = Pawn?.relations?.GetFirstDirectRelationPawn(PawnRelationDefOf.Parent);
+        if (parent != null)
+            lastParent = parent;
+        else
+            parent = lastParent;
+
+        return base.GetArguments()
            .Append(PawnRelationDefOf.Child.GetGenderSpecificLabelCap(Pawn).Named("CHILD"))
-           .Append(Pawn.relations.GetFirstDirectRelationPawn(PawnRelationDefOf.Parent).Named("PARENT"));
+           .Append(parent.Named("PARENT"));
+    }
+
+    public override void PostAdded(Pawn pawn)
+    {
+        base.PostAdded(pawn);
+        lastParent = null;
+    }
+
+    public override void PostRemoved()
+    {
+        base.PostRemoved();
+        lastParent = null;
+    }
+
+    private static bool HasParent(Pawn p) => p?.relations?.GetFirstDirectRelationPawn(PawnRelationDefOf.Parent) != null;
+
+    // Discarding a pawn clears its relations, so this also covers parents removed from the game
+    public override bool IsValidFor(Pawn p, out string reason)
+    {
+        if (!base.IsValidFor(p, out reason)) return false;
+        if (!HasParent(p))
+        {
+            reason = "VFEE.HonorLostReason.NoParent".Translate();
+            return false;
+        }
+
+        return true;
+    }
 
     public override bool CanAssignTo(Pawn p, out string reason)
     {
         if (!base.CanAssignTo(p, out reason)) return false;
-        if (p?.relations?.GetFirstDirectRelationPawn(PawnRelationDefOf.Parent) == null)
+        if (!HasParent(p))
         {
             reason = "VFEE.MustHaveParent".Translate();
             return false;

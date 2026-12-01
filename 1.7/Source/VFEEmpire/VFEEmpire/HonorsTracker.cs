@@ -21,6 +21,12 @@ public class HonorsTracker : IExposable
         Scribe_Collections.Look(ref pendingHonors, nameof(pendingHonors), LookMode.Deep);
         honors ??= new();
         pendingHonors ??= new();
+
+        if (Scribe.mode == LoadSaveMode.PostLoadInit)
+        {
+            honors.RemoveAll(h => h == null);
+            pendingHonors.RemoveAll(h => h == null);
+        }
     }
 
     public void AddHonor(Honor honor)

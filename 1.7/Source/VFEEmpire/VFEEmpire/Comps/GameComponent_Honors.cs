@@ -34,14 +34,66 @@ public class GameComponent_Honors : GameComponent
     public override void ExposeData()
     {
         base.ExposeData();
+        // Game components are saved before the world and maps, so this cleans up every pawn's honors before they're saved.
+        // Otherwise references to removed things (like temporary factions) would fail to resolve when loading.
+        if (Scribe.mode == LoadSaveMode.Saving)
+            RemoveInvalidHonors(PawnsFinder.AllMapsWorldAndTemporary_AliveOrDead, true);
+
         Scribe_Values.Look(ref nextHonorId, nameof(nextHonorId));
         Scribe_Collections.Look(ref honors, nameof(honors), LookMode.Deep);
         Scribe_Values.Look(ref lastHonorAward, nameof(lastHonorAward));
+
+        if (Scribe.mode == LoadSaveMode.PostLoadInit)
+        {
+            honors ??= [];
+            honors.RemoveAll(h => h == null);
+        }
+    }
+
+    public override void FinalizeInit()
+    {
+        base.FinalizeInit();
+        // Things that were removed before saving (destroyed settlements, removed factions) load as null references,
+        // and saves from older versions may already contain honors referring to them. Check every pawn once.
+        RemoveInvalidHonors(PawnsFinder.AllMapsWorldAndTemporary_AliveOrDead, false);
+    }
+
+    public void RemoveInvalidHonors(IEnumerable<Pawn> pawns, bool sendMessages)
+    {
+        honors.RemoveAll(h => !h.IsValid());
+
+        foreach (var pawn in pawns.ToList())
+        {
+            if (pawn.Honors() is not { } tracker || !tracker.AllHonors.Any())
+                continue;
+
+            var notify = sendMessages && pawn.Faction == Faction.OfPlayer;
+            foreach (var honor in tracker.AllHonors.ToList())
+            {
+                if (!honor.IsValid(out var reason))
+                {
+                    // Honors referring to something no longer in the game are removed entirely, not returned to the pool
+                    if (notify && !reason.NullOrEmpty())
+                        Messages.Message("VFEE.HonorLost".Translate(pawn.NameShortColored, honor.Label, reason), pawn, MessageTypeDefOf.NegativeEvent);
+                    tracker.RemoveHonor(honor);
+                }
+                else if (!honor.IsValidFor(pawn, out reason))
+                {
+                    // Still a valid honor, just not for this pawn anymore. Return it to the pool.
+                    if (notify && !reason.NullOrEmpty())
+                        Messages.Message("VFEE.HonorReturned".Translate(pawn.NameShortColored, honor.Label, reason), pawn, MessageTypeDefOf.NegativeEvent);
+                    pawn.RemoveHonor(honor);
+                }
+            }
+        }
     }
 
     public override void GameComponentTick()
     {
         base.GameComponentTick();
+        if (Find.TickManager.TicksGame % GenDate.TicksPerDay == 36903)
+            RemoveInvalidHonors(EmpireUtility.AllColonistsWithTitle(), true);
+
         if (Find.TickManager.TicksGame - lastHonorAward > GenDate.TicksPerDay * 5)
         {
             lastHonorAward = Find.TickManager.TicksGame;

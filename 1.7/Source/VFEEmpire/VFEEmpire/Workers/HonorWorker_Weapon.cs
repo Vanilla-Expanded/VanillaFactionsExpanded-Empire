@@ -39,7 +39,7 @@ public class Honor_Weapon : Honor
         if (!base.CanAssignTo(p, out reason)) return false;
         if (p?.equipment?.bondedWeapon != weapon)
         {
-            reason = "VFEE.MustWield".Translate(weapon.LabelCap);
+            reason = "VFEE.MustWield".Translate(weapon?.LabelCap ?? string.Empty);
             return false;
         }
 
@@ -47,6 +47,19 @@ public class Honor_Weapon : Honor
     }
 
     public override IEnumerable<NamedArgument> GetArguments() => base.GetArguments().Append(weapon.Named("WEAPON"));
+
+    // A destroyed weapon isn't saved, so the reference would load as null
+    public override bool IsValid(out string reason)
+    {
+        if (!base.IsValid(out reason)) return false;
+        if (weapon is not { Destroyed: false })
+        {
+            reason = "VFEE.HonorLostReason.WeaponDestroyed".Translate();
+            return false;
+        }
+
+        return true;
+    }
 
     public override void ExposeData()
     {

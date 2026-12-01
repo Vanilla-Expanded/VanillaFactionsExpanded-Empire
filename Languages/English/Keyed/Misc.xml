@@ -78,4 +78,10 @@
 	<VFEE.GotDrug>{0} has sent you a celebration package of aperitif!</VFEE.GotDrug>
 	<VFEE.TitheArrived>The tithe of {0} has arrived from {1}.</VFEE.TitheArrived>
 	<VFEE.HonorGainedTitle>1 Honor gained by {0} due to {1}</VFEE.HonorGainedTitle>
+	<VFEE.HonorLost>{0} has lost the honor "{1}" because {2}.</VFEE.HonorLost>
+	<VFEE.HonorReturned>{0} has lost the honor "{1}" because {2}. The honor has been returned to the pool of available honors.</VFEE.HonorReturned>
+	<VFEE.HonorLostReason.SettlementDestroyed>the settlement was destroyed</VFEE.HonorLostReason.SettlementDestroyed>
+	<VFEE.HonorLostReason.FactionDestroyed>the faction was destroyed</VFEE.HonorLostReason.FactionDestroyed>
+	<VFEE.HonorLostReason.WeaponDestroyed>the weapon was destroyed</VFEE.HonorLostReason.WeaponDestroyed>
+	<VFEE.HonorLostReason.NoParent>their parent is no longer present</VFEE.HonorLostReason.NoParent>
 </LanguageData>

@@ -122,6 +122,27 @@ public class Honor : IExposable, ILoadReferenceable
 
     public bool CanAssignTo(Pawn p) => CanAssignTo(p, out _);
 
+    // Whether everything this honor refers to (settlement, faction, etc.) still exists.
+    // Invalid honors are removed from the game entirely by GameComponent_Honors.
+    // The reason is shown to the player when a pawn loses the honor. No message is sent if it's null.
+    public virtual bool IsValid(out string reason)
+    {
+        reason = null;
+        return def != null;
+    }
+
+    public bool IsValid() => IsValid(out _);
+
+    // Whether the honor can stay on the given pawn. If not, it's taken
+    // from the pawn and returned to the pool so it can be assigned again.
+    public virtual bool IsValidFor(Pawn p, out string reason)
+    {
+        reason = null;
+        return true;
+    }
+
+    public bool IsValidFor(Pawn p) => IsValidFor(p, out _);
+
     public override string ToString() => $"{GetType().Name}_{def}_{idNumber}";
 }
 

@@ -25,6 +25,7 @@ public class HonorWorker_Faction : HonorWorker
 
     protected virtual bool FactionValid(Faction f) =>
         !f.temporary &&
+        !f.defeated &&
         !f.def.hidden &&
         f.def.humanlikeFaction &&
         !f.IsPlayer &&
@@ -40,6 +41,19 @@ public class Honor_Faction : Honor
 {
     public Faction faction;
     public override IEnumerable<NamedArgument> GetArguments() => base.GetArguments().Append(faction.Named("FACTION"));
+
+    // Temporary factions get removed from the game (and would load as null), defeated ones are gone for good
+    public override bool IsValid(out string reason)
+    {
+        if (!base.IsValid(out reason)) return false;
+        if (faction is not { defeated: false } || !Find.FactionManager.AllFactionsListForReading.Contains(faction))
+        {
+            reason = "VFEE.HonorLostReason.FactionDestroyed".Translate();
+            return false;
+        }
+
+        return true;
+    }
 
     public override void ExposeData()
     {

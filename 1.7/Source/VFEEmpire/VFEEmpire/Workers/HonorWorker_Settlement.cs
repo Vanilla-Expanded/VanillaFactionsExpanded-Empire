@@ -26,6 +26,19 @@ public class Honor_Settlement : Honor
     public Settlement settlement;
     public override IEnumerable<NamedArgument> GetArguments() => base.GetArguments().Append(settlement.Named("SETTLEMENT"));
 
+    // A destroyed settlement can't be saved, so the reference would load as null
+    public override bool IsValid(out string reason)
+    {
+        if (!base.IsValid(out reason)) return false;
+        if (settlement is not { Destroyed: false })
+        {
+            reason = "VFEE.HonorLostReason.SettlementDestroyed".Translate();
+            return false;
+        }
+
+        return true;
+    }
+
     public override void ExposeData()
     {
         base.ExposeData();
@@ -38,9 +51,9 @@ public class Honor_Vassal : Honor_Settlement
     public override bool CanAssignTo(Pawn p, out string reason)
     {
         if (!base.CanAssignTo(p, out reason)) return false;
-        if (settlement.Tithe().Lord != p)
+        if (settlement?.Tithe()?.Lord != p)
         {
-            reason = "VFEE.MustBeLordOf".Translate(settlement.Name);
+            reason = "VFEE.MustBeLordOf".Translate(settlement?.Name);
             return false;
         }
 
