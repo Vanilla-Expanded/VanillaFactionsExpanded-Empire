@@ -92,7 +92,7 @@ public class QuestNode_Root_DeserterHideout : QuestNode
             if (cataphract != null)
             {
                 cataphracts.Add(cataphract);
-                // Same as vanilla quest helpers, so their weapons are useless to the player if they die
+                // Same as vanilla quest helpers. Quest lodgers can't drop biocoded weapons, and the weapons are useless to the player if they die
                 BiocodeEquipment(cataphract);
             }
         }
@@ -165,20 +165,13 @@ public class QuestNode_Root_DeserterHideout : QuestNode
         };
         quest.AddPart(joinPlayer);
         // Make the cataphracts temporary quest helpers with the Empire as their home faction, like vanilla's Util_GenerateHelpers.
-        // This prevents them from affecting the colony's ideoligion, stops the player from taking their gear,
-        // and makes harmful operations on them count as violations against the Empire.
-        var extraFaction = new QuestPart_ExtraFaction_LockedEquipment
-        {
-            extraFaction = new ExtraFaction(Faction.OfEmpire, ExtraFactionType.HomeFaction),
-            areHelpers = true,
-            inSignalsRemovePawn =
-            [
-                QuestGenUtility.HardcodedSignalWithQuestID("cataphracts.RanWild"),
-                QuestGenUtility.HardcodedSignalWithQuestID("cataphracts.BecameMutant")
-            ]
-        };
-        extraFaction.affectedPawns.AddRange(cataphracts);
-        quest.AddPart(extraFaction);
+        // This prevents them from affecting the colony's ideoligion, stops the player from taking their inventory
+        // and biocoded weapons, and makes harmful operations on them count as violations against the Empire.
+        quest.ExtraFaction(Faction.OfEmpire, cataphracts, ExtraFactionType.HomeFaction, true,
+        [
+            QuestGenUtility.HardcodedSignalWithQuestID("cataphracts.RanWild"),
+            QuestGenUtility.HardcodedSignalWithQuestID("cataphracts.BecameMutant")
+        ]);
         quest.SetAllApparelLocked(cataphracts);
         quest.AddShipJob(transportShip, ShipJobDefOf.Unload);
         quest.AddShipJob_FlyAway(transportShip, -1, null, TransportShipDropMode.None);
