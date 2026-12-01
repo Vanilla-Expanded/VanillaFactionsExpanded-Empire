@@ -20,9 +20,8 @@ public class InteractionWorker_RoyalGossip : InteractionWorker
     {
         if (initiator.royalty == null || recipient.royalty == null || !initiator.royalty.HasAnyTitleIn(Faction.OfEmpire) ||
             !recipient.royalty.HasAnyTitleIn(Faction.OfEmpire)) return 0f;
-        if (GameComponent_Empire.Instance.LastRoyalGossipTick.TryGetValue(initiator, out var tick))
-            if (Find.TickManager.TicksGame - tick <= 24 * 2500)
-                return 0f;
+        if (Find.TickManager.TicksGame - initiator.royalty.LastRoyalGossipTick() <= 24 * 2500)
+            return 0f;
         var factor = 1f;
         if (!recipient.questTags.NullOrEmpty() && (recipient.GetLord() != null || recipient.HostFaction == Faction.OfPlayer)) factor = 2f;
         return 0.086f * factor;
@@ -33,7 +32,7 @@ public class InteractionWorker_RoyalGossip : InteractionWorker
         out LookTargets lookTargets)
     {
         base.Interacted(initiator, recipient, extraSentencePacks, out letterText, out letterLabel, out letterDef, out lookTargets);
-        GameComponent_Empire.Instance.LastRoyalGossipTick.SetOrAdd(initiator, Find.TickManager.TicksGame);
+        initiator.royalty.LastRoyalGossipTick() = Find.TickManager.TicksGame;
         var op1 = initiator.relations.OpinionOf(recipient);
         var op2 = recipient.relations.OpinionOf(initiator);
         var avg = (op1 + op2) / 2f;

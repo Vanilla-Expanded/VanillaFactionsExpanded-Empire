@@ -117,7 +117,7 @@ public class RoyaltyTabWorker_Honors : RoyaltyTabWorker
 
     public static void GetDrawerAndRect(Pawn pawn, Rect inRect, out Rect rect, out Action<Rect> drawer)
     {
-        var honors = pawn.Honors().AllHonors.ToList();
+        var honors = pawn.Honors()?.AllHonors.ToList() ?? [];
         rect = new(0, 0, inRect.width, 30f);
         float stackHeight;
         rect.height += stackHeight = GenUI.DrawElementStack(new(0, 0, inRect.width - 5f, inRect.height), HonorHeight, honors, delegate { }, GetHonorWidth)

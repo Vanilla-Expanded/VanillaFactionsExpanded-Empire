@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using RimWorld;
 using Verse;
@@ -9,9 +10,11 @@ public class GameComponent_Empire : GameComponent
 {
     public static GameComponent_Empire Instance;
 
-    public Dictionary<ThingWithComps, Pawn> artCreator = new(); //Nope doing tagged string compares was too disgusting
+    [Obsolete($"Use {nameof(ArtUtility)}.{nameof(ArtUtility.ArtCreator)}")]
+    public Dictionary<ThingWithComps, Pawn> artCreator = new(); //Only used for backwards compatibility
 
-    public Dictionary<Pawn, int> LastRoyalGossipTick = new();
+    [Obsolete($"Use {nameof(RoyalGossipUtility)}.{nameof(RoyalGossipUtility.LastRoyalGossipTick)} instead")]
+    public Dictionary<Pawn, int> LastRoyalGossipTick = new(); //Only used for backwards compatibility
     private int checkTick;
     private Faction deserter;
     private List<Pawn> keysList;
@@ -59,6 +62,7 @@ public class GameComponent_Empire : GameComponent
         LongEventHandler.ExecuteWhenFinished(HarmonyPatches.Patch_GenerateBestowingCeremonyQuest.EndEmptyQuests);
     }
 
+#pragma warning disable CS0618 // Type or member is obsolete
     public override void ExposeData()
     {
         base.ExposeData();
@@ -75,5 +79,25 @@ public class GameComponent_Empire : GameComponent
         //goes, as vanilla does for pregnancyApproaches.
         Scribe_Collections.Look(ref LastRoyalGossipTick, "lastRoyalGossipTick", LookMode.Reference, LookMode.Value, ref keysList, ref valuesList, logNullErrors: false);
         Scribe_Collections.Look(ref artCreator, "artCreator", LookMode.Reference, LookMode.Reference, ref tmpThings, ref tmpPawn, logNullErrors: false);
+
+        if (Scribe.mode == LoadSaveMode.PostLoadInit)
+        {
+            if (LastRoyalGossipTick != null)
+            {
+                foreach (var (pawn, tick) in LastRoyalGossipTick)
+                    pawn?.royalty?.LastRoyalGossipTick() = tick;
+
+                LastRoyalGossipTick.Clear();
+            }
+
+            if (artCreator != null)
+            {
+                foreach (var (art, pawn) in artCreator)
+                    art?.GetComp<CompArt>()?.ArtCreator() = pawn;
+
+                artCreator.Clear();
+            }
+        }
     }
+#pragma warning restore CS0618 // Type or member is obsolete
 }

@@ -70,8 +70,9 @@ public class HonorsTracker : IExposable
 
     public void RemoveAllHonors()
     {
-        var removed = honors.ListFullCopy();
+        var removed = AllHonors.ToList();
         honors.Clear();
+        pendingHonors.Clear();
         foreach (var honor in removed) honor.PostRemoved();
         UpdateTitles();
     }
@@ -132,7 +133,7 @@ public class HonorsTracker : IExposable
 
             if (DebugSettings.godMode)
                 yield return new Command_Action
-                    { defaultLabel = "DEV: Grant Honors Now", action = delegate { pawn.Honors().BestowAllHonors(); } };
+                    { defaultLabel = "DEV: Grant Honors Now", action = BestowAllHonors };
         }
     }
 }

@@ -11,7 +11,7 @@ public class RitualRoleHonored : RitualRoleColonist
         Precept_Ritual precept = null, bool skipReason = false)
     {
         if (!base.AppliesToPawn(p, out reason, selectedTarget, ritual, assignments, precept, skipReason)) return false;
-        if (!p.Honors().PendingHonors.Any())
+        if (p.Honors()?.PendingHonors.Any() != true)
         {
             if (!skipReason) reason = "VFEE.Honor.NoHonors".Translate();
             return false;

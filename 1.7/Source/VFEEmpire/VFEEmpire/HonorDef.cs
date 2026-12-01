@@ -138,7 +138,7 @@ public class StatPart_Honor : StatPart
     }
 
     protected virtual bool AppliesToPawn(Pawn pawn) => GetHonor(pawn) != null;
-    protected virtual Honor GetHonor(Pawn pawn) => pawn.Honors().Honors.FirstOrDefault(h => h.def == honor);
+    protected virtual Honor GetHonor(Pawn pawn) => pawn.Honors()?.Honors.FirstOrDefault(h => h.def == honor);
 
     public override void TransformValue(StatRequest req, ref float val)
     {

@@ -10,15 +10,11 @@ public class GameComponent_Honors : GameComponent
 {
     public static GameComponent_Honors Instance;
 
-    private static readonly GetNextId getNextId = (GetNextId)AccessTools.Method(typeof(UniqueIDsManager), "GetNextID").CreateDelegate(typeof(GetNextId));
+    private static readonly GetNextId getNextId = AccessTools.Method(typeof(UniqueIDsManager), "GetNextID").CreateDelegate<GetNextId>();
     private List<Honor> honors = new();
     private int lastHonorAward;
     private int nextHonorId;
-    public GameComponent_Honors(Game game)
-    {
-        Instance = this;
-        HonorUtility.ClearTrackers();
-    }
+    public GameComponent_Honors(Game game) => Instance = this;
 
     public IEnumerable<Honor> GetAvailableHonors() => honors;
 

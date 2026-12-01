@@ -16,14 +16,15 @@ public static class Patch_HonorsMisc
     [HarmonyPrefix]
     public static bool Prefix_Interval(SkillRecord __instance)
     {
-        return __instance.Pawn.Honors().Honors.All(h => h.def.removeLoss != __instance.def);
+        return __instance.Pawn.Honors() is not { } honors || honors.Honors.All(h => h.def.removeLoss != __instance.def);
     }
 
     [HarmonyPatch(typeof(Pawn), nameof(Pawn.CombinedDisabledWorkTags), MethodType.Getter)]
     [HarmonyPostfix]
     public static void Postfix_Disabled(ref WorkTags __result, Pawn __instance)
     {
-        foreach (var honor in __instance.Honors().Honors)
+        if (__instance.Honors() is not { } honors) return;
+        foreach (var honor in honors.Honors)
             if (honor.def.removeLoss != null)
                 /*
                  * We want to remove items from __result based on disablingWorkTags. Bitwise operations act on each bit individually, which leads to this situation:
@@ -46,8 +47,8 @@ public static class Patch_HonorsMisc
     public static void Postfix_KilledPawn(CompBladelinkWeapon __instance)
     {
         if (__instance.Biocoded && __instance.CodedPawn.Honors()
-               .Honors.OfType<Honor_Weapon>()
-               .Any(h => h.def == HonorDefOf.VFEE_WieldOfWeapon && h.weapon == __instance.parent) && Rand.Chance(0.5f))
+               ?.Honors.OfType<Honor_Weapon>()
+               .Any(h => h.def == HonorDefOf.VFEE_WieldOfWeapon && h.weapon == __instance.parent) == true && Rand.Chance(0.5f))
             __instance.CodedPawn.royalty.GainFavor(Faction.OfEmpire, 1);
     }
 
@@ -62,7 +63,12 @@ public static class Patch_HonorsMisc
     [HarmonyPostfix]
     public static void ExposeData_Postfix(Pawn __instance)
     {
+        // Expose on pawn for backwards compatibility
+        if (__instance.royalty == null)
+            return;
+
         __instance.SaveHonors();
+        Scribe_Values.Look(ref __instance.royalty.LastRoyalGossipTick(), "VFEE_LastRoyalGossipTick", RoyalGossipUtility.DefaultLastRoyalGossipTickValue);
     }
 
     [HarmonyPatch(typeof(Pawn), nameof(Pawn.Name), MethodType.Setter)]
@@ -118,7 +124,7 @@ public static class Patch_HonorsMisc
 
         public static bool EitherHasRight(Pawn one, Pawn two)
         {
-            return (one.Honors().Honors.Any(h => h.def == HonorDefOf.VFEE_ChildOf) || two.Honors().Honors.Any(h => h.def == HonorDefOf.VFEE_ChildOf))
+            return (one.Honors()?.Honors.Any(h => h.def == HonorDefOf.VFEE_ChildOf) == true || two.Honors()?.Honors.Any(h => h.def == HonorDefOf.VFEE_ChildOf) == true)
                 && (one.relations.GetFirstDirectRelationPawn(PawnRelationDefOf.Parent) == two
                  || two.relations.GetFirstDirectRelationPawn(PawnRelationDefOf.Parent) == one);
         }

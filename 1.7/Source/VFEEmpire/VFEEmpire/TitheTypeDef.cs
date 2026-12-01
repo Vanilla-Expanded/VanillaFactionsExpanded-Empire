@@ -39,7 +39,7 @@ public class TitheWorker
 
     public virtual float AmountProducedBase(TitheInfo info) =>
         Mathf.Max(0f, info.Type.count * info.Speed.Mult() * (info.Lord?.Honors()
-           .Honors
+           ?.Honors
            .OfType<Honor_Settlement>()
            .Where(h => h.settlement == info.Settlement)
            .Aggregate(1f, (f, h) => f * h.def.titheSpeedFactor) ?? 1f));

@@ -13,7 +13,7 @@ public class RitualOutcomeEffectWorker_BestowHonor : RitualOutcomeEffectWorker
     public override void Apply(float progress, Dictionary<Pawn, int> totalPresence, LordJob_Ritual jobRitual)
     {
         var recipient = jobRitual.PawnWithRole("recipient");
-        var honors = recipient.Honors();
+        if (recipient?.Honors() is not { } honors) return;
         var label = honors.PendingHonors.Count() == 1 ? "VFEE.Honor.Bestow".Translate() : "VFEE.Honor.BestowPlural".Translate();
         label += " ";
         label += "VFEE.Successful".Translate();

@@ -51,6 +51,6 @@ public static class DestroyerPatches
 
     private static bool ShouldApply() =>
         TradeSession.trader.Faction is { } faction && TradeSession.playerNegotiator.Honors()
-           .Honors
-           .Any(h => h.def == HonorDefOf.VFEE_Destroyer && h is Honor_Faction honor && honor.faction.HostileTo(faction));
+           ?.Honors
+           .Any(h => h.def == HonorDefOf.VFEE_Destroyer && h is Honor_Faction honor && honor.faction.HostileTo(faction)) == true;
 }

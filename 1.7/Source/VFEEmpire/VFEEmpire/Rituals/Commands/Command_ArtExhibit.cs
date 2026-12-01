@@ -36,8 +36,7 @@ public class Command_ArtExhibit : Command
         List<Pawn> pOptions = new();
         foreach (var art in artPieces)
         {
-            var madeBy = GameComponent_Empire.Instance.artCreator.TryGetValue(art as ThingWithComps);
-            if (madeBy != null && colonists.Contains(madeBy)) pOptions.Add(madeBy);
+            if (art.TryGetComp<CompArt>()?.ArtCreator() is { } madeBy && colonists.Contains(madeBy)) pOptions.Add(madeBy);
         }
 
         Dialog_BeginRitual.ActionCallback callBack = participants =>

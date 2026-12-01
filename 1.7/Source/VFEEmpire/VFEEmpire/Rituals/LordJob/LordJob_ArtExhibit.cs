@@ -350,8 +350,7 @@ public class LordJob_ArtExhibit : LordJob_Ritual, ILordJobGuestsLeaveOnShuttle
     {
         foreach (var art in artPieces)
         {
-            var madeBy = GameComponent_Empire.Instance.artCreator.TryGetValue(art as ThingWithComps);
-            if (madeBy != null && presenters.Contains(madeBy))
+            if (art.TryGetComp<CompArt>()?.ArtCreator() is { } madeBy && presenters.Contains(madeBy))
                 cachePresenters.Add(art, madeBy);
             else
                 cachePresenters.Add(art, host);
@@ -392,6 +391,7 @@ public class LordJob_ArtExhibit : LordJob_Ritual, ILordJobGuestsLeaveOnShuttle
             nobles.Remove(p);
             colonistParticipants.Remove(p);
         }
+
         //A guest killed at the exhibit fails it. Trigger_PawnLostViolently ends it too, but misses deaths it doesn't count
         //as violent, such as a roof collapse
         if (condition == PawnLostCondition.Killed && !p.Faction.IsPlayer && exhibitStarted && !exhibitFinished)
@@ -410,7 +410,12 @@ public class LordJob_ArtExhibit : LordJob_Ritual, ILordJobGuestsLeaveOnShuttle
         p.Faction.IsPlayer || reason == PawnLostCondition.ExitedMap || reason == PawnLostCondition.Killed;
 
     public bool GuestsStillHere => GuestShuttleUtility.GuestsStillHere(lord, exitToil, shuttle);
-    public bool ReleasedByQuest { get => releasedByQuest; set => releasedByQuest = value; }
+
+    public bool ReleasedByQuest
+    {
+        get => releasedByQuest;
+        set => releasedByQuest = value;
+    }
 
     public override string GetReport(Pawn pawn) => "LordReportAttending".Translate("VFEE.ArtExhibit.Label".Translate());
 

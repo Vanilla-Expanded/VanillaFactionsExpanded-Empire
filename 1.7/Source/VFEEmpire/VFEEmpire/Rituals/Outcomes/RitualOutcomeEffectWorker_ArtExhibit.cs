@@ -43,7 +43,7 @@ public class RitualOutcomeEffectWorker_ArtExhibit : RitualOutcomeEffectWorker_Fr
             if (outcome.memory != null) GiveMemoryToPawn(pawn, outcome.memory, jobRitual);
 
             // Apply bonus from the Patron of Arts Honor
-            if (outcome.Positive && pawn.Honors().Honors.Any(h => h.def == HonorDefOf.VFEE_PatronOfArts)) pawn.royalty.GainFavor(Faction.OfEmpire, 3);
+            if (outcome.Positive && pawn.Honors()?.Honors.Any(h => h.def == HonorDefOf.VFEE_PatronOfArts) == true) pawn.royalty.GainFavor(Faction.OfEmpire, 3);
         }
     }
 
