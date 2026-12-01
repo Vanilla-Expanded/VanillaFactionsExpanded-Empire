@@ -92,7 +92,7 @@ public class HonorsTracker : IExposable
 
     public IEnumerable<Gizmo> GetGizmos()
     {
-        if (pendingHonors.Any())
+        if (pendingHonors.Any() && pawn.Spawned)
         {
             var empire = Faction.OfEmpire;
             var label = pendingHonors.Count == 1 ? "VFEE.Honor.Bestow".Translate() : "VFEE.Honor.BestowPlural".Translate();
