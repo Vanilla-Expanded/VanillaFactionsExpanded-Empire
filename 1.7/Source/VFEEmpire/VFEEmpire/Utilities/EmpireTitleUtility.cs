@@ -11,6 +11,9 @@ public static class EmpireTitleUtility
 {
     private static readonly Dictionary<(RoyalTitleDef, Faction), int> FavorCache = new();
 
+    // Called when a new Game is created (new game or load), so factions from the previous game aren't kept in memory.
+    public static void ClearFavorCache() => FavorCache.Clear();
+
     private static readonly AccessTools.FieldRef<Pawn_RoyaltyTracker, Dictionary<Faction, int>> favorRef =
         AccessTools.FieldRefAccess<Pawn_RoyaltyTracker, Dictionary<Faction, int>>("favor");
 

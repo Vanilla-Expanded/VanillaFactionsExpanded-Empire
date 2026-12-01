@@ -105,6 +105,7 @@ public class OrbitalSlicer : OrbitalStrike
 
             thing.TakeDamage(new(DamageDefOf.Flame, num, 0f, -1f, instigator, null, weaponDef)).AssociateWithLog(entry);
         }
+        tmpThings.Clear();
     }
 
     private void ModifyTerrainAndRoofs()

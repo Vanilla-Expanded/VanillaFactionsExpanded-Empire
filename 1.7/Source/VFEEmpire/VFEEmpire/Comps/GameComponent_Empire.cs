@@ -19,7 +19,11 @@ public class GameComponent_Empire : GameComponent
     private List<ThingWithComps> tmpThings = new();
 
     private List<int> valuesList;
-    public GameComponent_Empire(Game game) => Instance = this;
+    public GameComponent_Empire(Game game)
+    {
+        Instance = this;
+        EmpireTitleUtility.ClearFavorCache();
+    }
 
     public Faction Deserter => deserter ??= Find.FactionManager.FirstFactionOfDef(InternalDefOf.VFEE_Deserters);
 

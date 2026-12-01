@@ -11,6 +11,9 @@ public static class HonorUtility
 {
     private static readonly Dictionary<Pawn, HonorsTracker> honorsTrackers = new();
 
+    // Called when a new Game is created (new game or load), so trackers from the previous game don't leak into it.
+    public static void ClearTrackers() => honorsTrackers.Clear();
+
     public static HonorsTracker Honors(this Pawn pawn)
     {
         if (honorsTrackers.TryGetValue(pawn, out var tracker)) return tracker;

@@ -14,7 +14,11 @@ public class GameComponent_Honors : GameComponent
     private List<Honor> honors = new();
     private int lastHonorAward;
     private int nextHonorId;
-    public GameComponent_Honors(Game game) => Instance = this;
+    public GameComponent_Honors(Game game)
+    {
+        Instance = this;
+        HonorUtility.ClearTrackers();
+    }
 
     public IEnumerable<Honor> GetAvailableHonors() => honors;
 
