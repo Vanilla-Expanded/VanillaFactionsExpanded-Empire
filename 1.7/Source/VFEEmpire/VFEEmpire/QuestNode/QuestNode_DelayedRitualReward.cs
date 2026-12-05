@@ -30,7 +30,7 @@ namespace VFEEmpire
                 parms.makingFaction = Faction.OfEmpire;
                 List<Thing> rewards = ThingSetMakerDefOf.Reward_ItemsStandard.root.Generate(parms);
                 //A low value range can roll no items, and drop pods with nothing in them send no letter
-                // if (rewards.NullOrEmpty())
+                if (rewards.NullOrEmpty())
                 {
                     //Split into stacks no larger than the stack limit; spawning a bigger stack truncates it
                     var remaining = Mathf.Max(1, Mathf.RoundToInt(marketValue.Average / ThingDefOf.Silver.BaseMarketValue));
