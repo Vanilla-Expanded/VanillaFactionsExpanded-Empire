@@ -4,8 +4,9 @@
 		<defName>VFEE_DelayedGrandBallOutcome</defName>
 		<defaultChallengeRating>1</defaultChallengeRating>
 		<defaultHidden>true</defaultHidden>
+		<!-- Generated and accepted by the grand ball or art exhibit quest, never offered to the player -->
+		<autoAccept>true</autoAccept>
 		<rootSelectionWeight>1.0</rootSelectionWeight>
-		<expireDaysRange>4~8</expireDaysRange>
 		<affectedByPopulation>true</affectedByPopulation>
 		<affectedByPoints>true</affectedByPoints>
 		<rootMinPoints>100</rootMinPoints>
@@ -40,8 +41,9 @@
 		<defName>VFEE_DelayedArtExhibitOutcome</defName>
 		<defaultChallengeRating>1</defaultChallengeRating>
 		<defaultHidden>true</defaultHidden>
+		<!-- Generated and accepted by the grand ball or art exhibit quest, never offered to the player -->
+		<autoAccept>true</autoAccept>
 		<rootSelectionWeight>1.0</rootSelectionWeight>
-		<expireDaysRange>4~8</expireDaysRange>
 		<affectedByPopulation>true</affectedByPopulation>
 		<affectedByPoints>true</affectedByPoints>
 		<rootMinPoints>100</rootMinPoints>
