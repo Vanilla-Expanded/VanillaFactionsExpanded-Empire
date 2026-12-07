@@ -47,6 +47,10 @@ public static class EmpireUtility
 
     public static IEnumerable<Pawn> AllColonistsWithTitle() => colonistsWithTitle;
 
+    // Called when a new Game is created (new game or load), so the previous game's pawns aren't kept in memory or matched
+    // against the new game's pawns, which can share their IDs.
+    public static void ClearColonistsWithTitle() => colonistsWithTitle.Clear();
+
     public static void Notify_TitlesChanged(Pawn p)
     {
         colonistsWithTitle.Remove(p);

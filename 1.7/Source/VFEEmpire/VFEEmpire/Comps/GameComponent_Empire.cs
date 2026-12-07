@@ -26,6 +26,7 @@ public class GameComponent_Empire : GameComponent
     {
         Instance = this;
         EmpireTitleUtility.ClearFavorCache();
+        EmpireUtility.ClearColonistsWithTitle();
     }
 
     public Faction Deserter => deserter ??= Find.FactionManager.FirstFactionOfDef(InternalDefOf.VFEE_Deserters);
