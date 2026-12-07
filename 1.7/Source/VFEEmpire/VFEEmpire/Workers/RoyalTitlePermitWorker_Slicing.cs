@@ -40,10 +40,18 @@ public class RoyalTitlePermitWorker_Slicing : RoyalTitlePermitWorker_Targeted
     public override IEnumerable<FloatMenuOption> GetRoyalAidOptions(Map map, Pawn pawn, Faction faction)
     {
         string label = def.LabelCap + ": ";
-        if (faction.HostileTo(Faction.OfPlayer))
-            yield return new FloatMenuOption("CommandCallRoyalAidFactionHostile".Translate(faction.Named("FACTION")), null);
-        else if (FillAidOption(pawn, faction, ref label, out var free))
-            yield return new FloatMenuOption(label, delegate
+        // Like vanilla orbital strikes, temperature doesn't matter, but hostility, underground maps and blacklisted layers do.
+        if (AidDisabled_NewTemp(map, pawn, faction, out var reason, false))
+        {
+            yield return new FloatMenuOption(label + reason, null);
+            yield break;
+        }
+
+        // Like vanilla, show the option disabled when the pawn can't afford it, rather than hiding it.
+        var canUse = FillAidOption(pawn, faction, ref label, out var free);
+        yield return new FloatMenuOption(label, !canUse
+            ? null
+            : delegate
             {
                 targetingParameters = new TargetingParameters
                 {

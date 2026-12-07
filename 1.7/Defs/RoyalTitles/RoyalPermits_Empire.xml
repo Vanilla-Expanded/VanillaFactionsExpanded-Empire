@@ -289,6 +289,9 @@
       <targetingRange>39.9</targetingRange>
     </royalAid>
     <cooldownDays>60</cooldownDays>
+    <layerBlacklist>
+      <li MayRequire="Ludeon.RimWorld.Odyssey">Orbit</li>
+    </layerBlacklist>
   </RoyalTitlePermitDef>
 
   <RoyalTitlePermitDef>
@@ -308,6 +311,9 @@
       <targetingRange>39.9</targetingRange>
     </royalAid>
     <cooldownDays>70</cooldownDays>
+    <layerBlacklist>
+      <li MayRequire="Ludeon.RimWorld.Odyssey">Orbit</li>
+    </layerBlacklist>
   </RoyalTitlePermitDef>
 
   <RoyalTitlePermitDef>
@@ -327,6 +333,9 @@
       <targetingRange>39.9</targetingRange>
     </royalAid>
     <cooldownDays>80</cooldownDays>
+    <layerBlacklist>
+      <li MayRequire="Ludeon.RimWorld.Odyssey">Orbit</li>
+    </layerBlacklist>
   </RoyalTitlePermitDef>
 
   <RoyalTitlePermitDef>
@@ -343,6 +352,9 @@
       <aidDurationDays>4</aidDurationDays>
     </royalAid>
     <cooldownDays>60</cooldownDays>
+    <layerBlacklist>
+      <li MayRequire="Ludeon.RimWorld.Odyssey">Orbit</li>
+    </layerBlacklist>
   </RoyalTitlePermitDef>
 
   <RoyalTitlePermitDef>
@@ -362,6 +374,9 @@
       <aidDurationDays>4</aidDurationDays>
     </royalAid>
     <cooldownDays>60</cooldownDays>
+    <layerBlacklist>
+      <li MayRequire="Ludeon.RimWorld.Odyssey">Orbit</li>
+    </layerBlacklist>
   </RoyalTitlePermitDef>
 
   <!-- Will require C# -->
@@ -452,6 +467,9 @@
       <targetingRange>39.9</targetingRange>
     </royalAid>
     <cooldownDays>90</cooldownDays>
+    <layerBlacklist>
+      <li MayRequire="Ludeon.RimWorld.Odyssey">Orbit</li>
+    </layerBlacklist>
   </RoyalTitlePermitDef>
 
   <RoyalTitlePermitDef>
@@ -469,6 +487,9 @@
       <targetingRange>39.9</targetingRange>
     </royalAid>
     <cooldownDays>90</cooldownDays>
+    <layerBlacklist>
+      <li MayRequire="Ludeon.RimWorld.Odyssey">Orbit</li>
+    </layerBlacklist>
   </RoyalTitlePermitDef>
 
   <RoyalTitlePermitDef>
@@ -491,6 +512,9 @@
       <intervalTicks>60</intervalTicks>
       <warmupTicks>120</warmupTicks>
     </royalAid>
+    <layerBlacklist>
+      <li MayRequire="Ludeon.RimWorld.Odyssey">Orbit</li>
+    </layerBlacklist>
   </RoyalTitlePermitDef>
 
   <RoyalTitlePermitDef>
@@ -509,6 +533,9 @@
       <aidDurationDays>4</aidDurationDays>
     </royalAid>
     <cooldownDays>60</cooldownDays>
+    <layerBlacklist>
+      <li MayRequire="Ludeon.RimWorld.Odyssey">Orbit</li>
+    </layerBlacklist>
   </RoyalTitlePermitDef>
 
 </Defs>
