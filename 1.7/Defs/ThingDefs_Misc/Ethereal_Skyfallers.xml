@@ -4,7 +4,7 @@
   <ThingDef ParentName="ShuttleSkyfallerBase">
     <defName>VFEI_ArmoredShuttleIncoming</defName>
     <label>armored shuttle (incoming)</label>
-    <thingClass>ShuttleIncoming</thingClass>
+    <thingClass>VFEEmpire.ShuttleIncoming_Turret</thingClass>
     <graphicData>
       <texPath>Shuttle/ImperialArmoredShuttle/ImperialArmoredShuttle</texPath>
       <graphicClass>Graphic_Single</graphicClass>
@@ -47,7 +47,7 @@
   <ThingDef ParentName="ShuttleSkyfallerBase">
     <defName>VFEI_ArmoredShuttleLeaving</defName>
     <label>armored shuttle (leaving)</label>
-    <thingClass>FlyShipLeaving</thingClass>
+    <thingClass>VFEEmpire.FlyShipLeaving_Turret</thingClass>
     <graphicData>
       <texPath>Shuttle/ImperialArmoredShuttle/ImperialArmoredShuttle</texPath>
       <graphicClass>Graphic_Single</graphicClass>
