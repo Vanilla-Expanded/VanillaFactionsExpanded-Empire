@@ -1,5 +1,6 @@
 ﻿using HarmonyLib;
 using System;
+using System.Reflection;
 using UnityEngine;
 using Verse;
 
@@ -13,7 +14,7 @@ public class VFEEmpireMod : Mod
     public VFEEmpireMod(ModContentPack modContentPack) : base(modContentPack)
     {
         Harm = new Harmony("VFEEmpire.Mod");
-        Harm.PatchAll();
+        Harm.PatchAll(Assembly.GetExecutingAssembly());
         Settings = GetSettings<EmpireSettings>();
     }
 
