@@ -76,8 +76,20 @@
 		</colorGenerator>
 		<comps>
 			<li Class="CompProperties_Biocodable" />
-			<li>
-				<compClass>VFEEmpire.CompResearchRefresh</compClass>
+			<li Class="VFEEmpire.CompProperties_ResearchRefresh">
+				<jobs>
+					<li>Research</li>
+					<li>StudyInteract</li>
+					<li>StudyItem</li>
+					<li>AnalyzeItem</li>
+					<li MayRequire="PeteTimesSix.ResearchReinvented">RR_Research</li>
+					<li MayRequire="Dubwise.Rimatomics">RimatomicsResearch</li>
+					<li MayRequire="Dubwise.Rimatomics">SuperviseResearch</li>
+				</jobs>
+				<joyKind>VFEE_Research</joyKind>
+				<joyGainPerHour>0.36</joyGainPerHour>
+				<removeJoyTolerance>true</removeJoyTolerance>
+				<restEffectiveness>1</restEffectiveness>
 			</li>
 		</comps>
 		<thingSetMakerTags>
