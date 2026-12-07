@@ -422,7 +422,7 @@
   <RoyalTitlePermitDef>
     <defName>VFEI_CallEvacShuttle</defName>
     <label>call evac shuttle</label>
-    <description>Call an armed shuttle for your own use. It will transport colonists, items, and animals anywhere you like within 40 world tiles. It will stay in the area only for a brief moment.</description>
+    <description>Call an armed shuttle for your own use. It will transport colonists, items, and animals anywhere you like within 70 world tiles. It will stay in the area only for a brief moment.</description>
     <workerClass>VFEEmpire.RoyalTitlePermitWorker_CallArmoredShuttle</workerClass>
     <minTitle>Baron</minTitle>
     <faction>Empire</faction>
