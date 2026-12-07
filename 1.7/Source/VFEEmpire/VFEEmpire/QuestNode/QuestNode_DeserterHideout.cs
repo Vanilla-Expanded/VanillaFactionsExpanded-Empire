@@ -56,7 +56,8 @@ public class QuestNode_Root_DeserterHideout : QuestNode
     {
         var quest = QuestGen.quest;
         var slate = QuestGen.slate;
-        var map = QuestGen_Get.GetMap();
+        // The quest is acceptable in space (the Empire picks the soldiers up by shuttle), so orbit maps are valid too
+        var map = QuestGen_Get.GetMap(canBeSpace: true);
         var asker = EmpireUtility.GenerateNoble(DefDatabase<RoyalTitleDef>.AllDefs.Where(x => x.seniority > 400).RandomElement());
         slate.Set("asker", asker);
         slate.Set("map", map);
@@ -244,7 +245,7 @@ public class QuestNode_Root_DeserterHideout : QuestNode
         var points = slate.Get<float>("points");
         points = pointAdjust.Evaluate(points);
         var deserter = GameComponent_Empire.Instance.Deserter;
-        var map = QuestGen_Get.GetMap();
+        var map = QuestGen_Get.GetMap(canBeSpace: true);
         if (map == null) return false;
         var pawnCount = GetRequiredPawnCount(map.mapPawns.FreeColonists.Count, points);
         return pawnCount != -1 && TileFinder.TryFindNewSiteTile(out var tile) && deserter != null && deserter.HostileTo(Faction.OfPlayer);

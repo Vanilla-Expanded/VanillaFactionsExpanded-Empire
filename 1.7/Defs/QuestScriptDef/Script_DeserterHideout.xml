@@ -7,6 +7,9 @@
     <rootMinPoints>350</rootMinPoints>
     <canGiveRoyalFavor>true</canGiveRoyalFavor>
     <expireDaysRange>4~8</expireDaysRange>
+    <!-- The Empire picks the soldiers up by shuttle, which protects them in orbit -->
+    <!-- The hideout itself is always placed on a surface layer -->
+    <everAcceptableInSpace>true</everAcceptableInSpace>
     <successHistoryEvent MayRequire="Ludeon.RimWorld.Ideology">Raided_BanditCamp</successHistoryEvent>
     <questNameRules>
       <rulesStrings>
