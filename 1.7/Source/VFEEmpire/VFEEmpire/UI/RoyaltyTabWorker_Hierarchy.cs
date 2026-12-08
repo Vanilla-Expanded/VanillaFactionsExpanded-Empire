@@ -209,7 +209,9 @@ public class RoyaltyTabWorker_Hierarchy : RoyaltyTabWorker
                     }
                 }
 
-                if (!pawn.Faction.IsPlayerSafe() && !pawn.Downed && title.CanInvite() &&
+                //Dead pawns are still world pawns and never downed, so a noble who died while the tab was open passed
+                //the other checks and could be invited, after the honor was already paid
+                if (!pawn.Dead && !pawn.Faction.IsPlayerSafe() && !pawn.Downed && title.CanInvite() &&
                     pawn.IsWorldPawn() && Find.WorldPawns.GetSituation(pawn) != WorldPawnSituation.ReservedByQuest &&
                     (canInviteAny ??= VFEE_DefOf.VFEE_NobleVisit.CanRun(35f, Find.World)) &&
                     Widgets.ButtonText(buttonRect, "VFEE.Invite".Translate()))

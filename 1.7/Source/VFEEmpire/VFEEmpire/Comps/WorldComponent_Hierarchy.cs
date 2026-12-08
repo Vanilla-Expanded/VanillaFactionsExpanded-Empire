@@ -19,6 +19,14 @@ public class WorldComponent_Hierarchy : WorldComponent
     private bool initialized;
     private bool releasedFormerNobles;
 
+    // Generating a noble is slow (often 10 ms or more), so a refresh doesn't make all the missing ones at once. Promotions
+    // still happen right away, so the top ranks stay full. The titles of the gaps left at the bottom go in this queue,
+    // highest first, and are filled one pawn per GenerationInterval. Every refresh rebuilds it from scratch, so it's
+    // not saved: FinalizeInit runs a refresh after loading to fill it again.
+    private readonly List<RoyalTitleDef> generationQueue = [];
+    private const int GenerationInterval = 600;
+    private const int GenerationTickOffset = 337;
+
     // Temp collections reused by every refresh, so the daily check doesn't allocate them each time
     private static readonly List<Pawn>[] tmpHoldersByTitle;
     private static readonly List<Pawn> tmpPawnsToCleanup = new();
@@ -56,7 +64,13 @@ public class WorldComponent_Hierarchy : WorldComponent
             if (initialized) ReleaseFormerNoblesFromOlderSaves();
         }
 
-        if (initialized) return;
+        if (initialized)
+        {
+            // The generation queue isn't saved, so work out again which gaps still need a new noble
+            RefreshPawns(false);
+            return;
+        }
+
         initialized = true;
         InitializeTitles();
         RefreshPawns(false);
@@ -125,12 +139,30 @@ public class WorldComponent_Hierarchy : WorldComponent
     public override void WorldComponentTick()
     {
         base.WorldComponentTick();
-        if (Faction.OfEmpire != null && Find.TickManager.TicksGame % 60000 == 2709) RefreshPawns(true);
+        if (Faction.OfEmpire == null) return;
+
+        var ticks = Find.TickManager.TicksGame;
+        if (ticks % 60000 == 2709) RefreshPawns(true);
+        else if (generationQueue.Count > 0 && ticks % GenerationInterval == GenerationTickOffset) GenerateNextQueued();
     }
 
+    // Fills the highest gap the last refresh left with a new noble. Nothing else is rechecked: the next refresh rebuilds
+    // the queue anyway, and the pawn is inserted where a full sort would put it.
+    private void GenerateNextQueued()
+    {
+        var title = generationQueue[0];
+        generationQueue.RemoveAt(0);
+        InsertSorted(GenerateNobleFor(title), Faction.OfEmpire);
+        //The Hierarchy tab keeps its own sorted copy, so an open one needs telling to show the new noble
+        Find.WindowStack.WindowOfType<MainTabWindow_Royalty>()?.Notify_HierarchyRefreshed();
+    }
+
+    // Promotes nobles into missing ranks and queues new ones for the gaps that are left. Ranks with nobody in them at
+    // all are filled right away (except the lowest one, as nothing depends on it).
     private void FillTitles()
     {
         var empire = Faction.OfEmpire;
+        generationQueue.Clear();
 
         // Group the holders by title once. Before, every check of a title re-counted the whole hierarchy.
         // Each bucket keeps the TitleHolders order, so the same pawn gets picked for a promotion as before.
@@ -149,8 +181,15 @@ public class WorldComponent_Hierarchy : WorldComponent
             {
                 if (i > 0 && TryPromoteFrom(byTitle[i - 1], title, empire) is { } promoted)
                     holders.Add(promoted);
-                else
+                // A rank above the lowest one can't stay empty. For example, the royal parade needs an Emperor.
+                else if (holders.Count == 0 && i > 0)
                     holders.Add(MakePawnFor(title));
+                else
+                {
+                    // Queue a noble for every missing slot of this rank
+                    for (var missing = holders.Count; missing < count; missing++) generationQueue.Add(title);
+                    break;
+                }
             }
 
             count += PER_RANK;
@@ -183,6 +222,8 @@ public class WorldComponent_Hierarchy : WorldComponent
         return null;
     }
 
+    // A refresh from anywhere (the daily check, opening the hierarchy tab, a quest) only promotes and queues the gaps it
+    // finds, so it never makes many pawns at once. The queue is filled from WorldComponentTick, one per GenerationInterval.
     public void RefreshPawns(bool isDailyCheck)
     {
         CleanupTitleHolders(isDailyCheck);
@@ -204,20 +245,36 @@ public class WorldComponent_Hierarchy : WorldComponent
         if (pawns.Count <= 1) return;
 
         tmpSortKeys.Clear();
-        foreach (var pawn in pawns)
-            tmpSortKeys.Add((pawn, pawn.royalty?.GetCurrentTitleInFaction(empire)?.def.seniority ?? 0, pawn.royalty?.GetFavor(empire) ?? 0,
-                pawn.Name?.ToStringFull ?? string.Empty));
-
-        tmpSortKeys.Sort(static (a, b) =>
-        {
-            var result = a.seniority.CompareTo(b.seniority);
-            if (result != 0) return result;
-            result = a.favor.CompareTo(b.favor);
-            return result != 0 ? result : string.Compare(a.name, b.name, StringComparison.CurrentCulture);
-        });
-
+        foreach (var pawn in pawns) tmpSortKeys.Add(SortKey(pawn, empire));
+        tmpSortKeys.Sort(CompareSortKeys);
         for (var i = 0; i < tmpSortKeys.Count; i++) pawns[i] = tmpSortKeys[i].pawn;
         tmpSortKeys.Clear();
+    }
+
+    // Puts a pawn where SortTitleHolders would, with a binary search instead of sorting the whole list again
+    private void InsertSorted(Pawn pawn, Faction empire)
+    {
+        var key = SortKey(pawn, empire);
+        int low = 0, high = TitleHolders.Count;
+        while (low < high)
+        {
+            var mid = (low + high) / 2;
+            if (CompareSortKeys(SortKey(TitleHolders[mid], empire), key) <= 0) low = mid + 1;
+            else high = mid;
+        }
+
+        TitleHolders.Insert(low, pawn);
+    }
+
+    private static (Pawn pawn, int seniority, int favor, string name) SortKey(Pawn pawn, Faction empire) =>
+        (pawn, pawn.royalty?.GetCurrentTitleInFaction(empire)?.def.seniority ?? 0, pawn.royalty?.GetFavor(empire) ?? 0, pawn.Name?.ToStringFull ?? string.Empty);
+
+    private static int CompareSortKeys((Pawn pawn, int seniority, int favor, string name) a, (Pawn pawn, int seniority, int favor, string name) b)
+    {
+        var result = a.seniority.CompareTo(b.seniority);
+        if (result != 0) return result;
+        result = a.favor.CompareTo(b.favor);
+        return result != 0 ? result : string.Compare(a.name, b.name, StringComparison.CurrentCulture);
     }
 
     //For a titled colonist who leaves for the Empire: the refresh only adds colonists and the pawns it made itself
@@ -229,6 +286,15 @@ public class WorldComponent_Hierarchy : WorldComponent
 
     private Pawn MakePawnFor(RoyalTitleDef title)
     {
+        var pawn = GenerateNobleFor(title);
+        TitleHolders.Add(pawn);
+        return pawn;
+    }
+
+    // Makes a noble for the title as a world pawn, without adding it to TitleHolders. keepForever is for hierarchy members;
+    // a noble made for a single quest is left to the game's world pawn GC like any other quest pawn.
+    public static Pawn GenerateNobleFor(RoyalTitleDef title, bool keepForever = true)
+    {
         var empire = Faction.OfEmpire;
         var kind = title.GetModExtension<RoyalTitleDefExtension>().kindForHierarchy;
         var pawn = PawnGenerator.GeneratePawn(new(kind, empire, forceGenerateNewPawn: true, fixedTitle: title,
@@ -236,15 +302,18 @@ public class WorldComponent_Hierarchy : WorldComponent
         pawn.health.hediffSet.hediffs.RemoveAll(hediff =>
             !hediff.def.AlwaysAllowMothball && !hediff.IsPermanent() && hediff is not Hediff_MissingPart or Hediff_MissingPart { Bleeding: true }
          && !hediff.def.allowMothballIfLowPriorityWorldPawn);
-        Find.WorldPawns.PassToWorld(pawn, PawnDiscardDecideMode.KeepForever);
-        if (!pawn.TryMothball()) Log.Warning($"[VFEE] Failed to mothball {pawn}. This may cause performance issues.");
+        if (keepForever)
+        {
+            Find.WorldPawns.PassToWorld(pawn, PawnDiscardDecideMode.KeepForever);
+            if (!pawn.TryMothball()) Log.Warning($"[VFEE] Failed to mothball {pawn}. This may cause performance issues.");
+        }
+        else Find.WorldPawns.PassToWorld(pawn);
         if (pawn.royalty.GetCurrentTitle(empire) != title)
         {
             Log.Warning($"[VFEE] Created {pawn} from title {title} but has title {pawn.royalty.GetCurrentTitle(empire)}");
             pawn.royalty.SetTitle(empire, title, false, false, false);
         }
 
-        TitleHolders.Add(pawn);
         return pawn;
     }
 

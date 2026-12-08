@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using RimWorld;
+using RimWorld.Planet;
 using RimWorld.QuestGen;
 using Verse;
 
@@ -40,13 +41,8 @@ public class QuestNode_Root_RoyalParade : QuestNode
             .pawn;
 
         //Generate Nobles
-        var nobleCount = 20;
-        var emperor = WorldComponent_Hierarchy.Instance.TitleHolders.First(x => x.royalty.MostSeniorTitle.def.defName == "Emperor");
-        var nobles = WorldComponent_Hierarchy.Instance.TitleHolders.Where(x => x.Faction != Faction.OfPlayer)
-           .Except(emperor)
-           .OrderByDescending(x => x.royalty.MostSeniorTitle.def.seniority)
-           .Take(20)
-           .ToList();
+        var nobleCount = ParadeNobleCount;
+        var nobles = PickParadeNobles(empire, out var emperor);
         var bestNoble = nobles.First();
         var questTag = QuestGenUtility.HardcodedTargetQuestTagWithQuestID("Parade");
         var raidSignal = QuestGenUtility.HardcodedSignalWithQuestID("Parade.SpawnRaid");
@@ -294,6 +290,60 @@ public class QuestNode_Root_RoyalParade : QuestNode
         slate.Set("nobleCount", nobleCount);
         slate.Set("nobleCountLessOne", nobleCount - 1);
     }
+
+    private const int ParadeNobleCount = 20;
+
+    // Picks the nobles who come to the parade, most senior first, and the Emperor it's held for.
+    // The parade always has ParadeNobleCount nobles in the same ranks: 2 of the title right below the Emperor, 3 of the
+    // next, and so on, which is what a hierarchy with the default nobles per title holds. Hierarchy members fill those
+    // slots if they're free to attend. Any slot left over gets a noble made just for this quest, who doesn't join the
+    // hierarchy, so its ranks don't end up overfilled. That covers a smaller hierarchy (fewer nobles per title in the
+    // settings), nobles busy elsewhere, and in the extreme case, a hierarchy where everyone has died.
+    private static List<Pawn> PickParadeNobles(Faction empire, out Pawn emperor)
+    {
+        var hierarchy = WorldComponent_Hierarchy.Instance;
+        // Drops nobles who died since the last refresh and promotes others into their places, so the senior ranks are
+        // full. Gaps it leaves at the bottom ranks are outside the parade's ranks.
+        hierarchy.RefreshPawns(false);
+
+        emperor = hierarchy.TitleHolders.FirstOrDefault(p => p is { Dead: false, Discarded: false } && p.royalty?.GetCurrentTitle(empire) == VFEE_DefOf.Emperor);
+        if (emperor == null)
+        {
+            emperor = WorldComponent_Hierarchy.GenerateNobleFor(VFEE_DefOf.Emperor, false);
+            QuestGen.AddToGeneratedPawns(emperor);
+        }
+
+        var nobles = new List<Pawn>(ParadeNobleCount);
+        var slots = 2;
+        for (var i = WorldComponent_Hierarchy.Titles.IndexOf(VFEE_DefOf.Emperor) - 1; i >= 0 && nobles.Count < ParadeNobleCount; i--, slots++)
+        {
+            var title = WorldComponent_Hierarchy.Titles[i];
+            var wanted = Math.Min(slots, ParadeNobleCount - nobles.Count);
+            var filled = 0;
+            // TitleHolders is sorted by honor in ascending order within a rank, so go backwards to start with the most honored
+            for (var j = hierarchy.TitleHolders.Count - 1; j >= 0 && filled < wanted; j--)
+            {
+                var pawn = hierarchy.TitleHolders[j];
+                if (pawn.royalty?.GetCurrentTitle(empire) != title || !CanAttend(pawn, empire)) continue;
+                nobles.Add(pawn);
+                filled++;
+            }
+
+            for (; filled < wanted; filled++)
+            {
+                var pawn = WorldComponent_Hierarchy.GenerateNobleFor(title, false);
+                QuestGen.AddToGeneratedPawns(pawn);
+                nobles.Add(pawn);
+            }
+        }
+
+        return nobles;
+    }
+
+    // A noble who's somewhere in the world, not on a map or travelling, and not already needed by another quest
+    private static bool CanAttend(Pawn pawn, Faction empire) =>
+        pawn is { Dead: false, Discarded: false, SpawnedOrAnyParentSpawned: false } && pawn.Faction == empire && !pawn.IsCaravanMember() &&
+        !QuestUtility.IsReservedByQuestOrQuestBeingGenerated(pawn);
 
     private void FailResults(Quest quest, string onSignal, string letterLabel, string letterText, IEnumerable<Pawn> pawns)
     {
