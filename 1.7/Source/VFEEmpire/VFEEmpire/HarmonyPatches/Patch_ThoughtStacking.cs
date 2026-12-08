@@ -1,5 +1,4 @@
 ﻿using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
@@ -35,6 +34,19 @@ public static class Patch_ThoughtStacking
                 yield return instruction;
     }
 
-    public static int GetStackLimit(ThoughtDef def, Pawn pawn) =>
-        pawn.health.hediffSet.GetAllComps().OfType<HediffComp_MakeThoughtsStackable>().Any(comp => comp.MadeStackable(def)) ? 9999 : def.stackLimit;
+    //Runs for each memory gained. Almost no thought can be made stackable, so most calls end at the first lookup.
+    public static int GetStackLimit(ThoughtDef def, Pawn pawn)
+    {
+        if (!HediffCompProperties_MakeThoughtsStackeable.HediffsMakingStackable.TryGetValue(def, out var hediffDefs))
+            return def.stackLimit;
+
+        //Usually a single hediff, and HasHediff only compares the pawn's hediff defs
+        var hediffSet = pawn?.health?.hediffSet;
+        if (hediffSet != null)
+            for (var i = 0; i < hediffDefs.Count; i++)
+                if (hediffSet.HasHediff(hediffDefs[i]))
+                    return 9999;
+
+        return def.stackLimit;
+    }
 }

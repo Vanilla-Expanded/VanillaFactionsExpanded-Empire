@@ -32,5 +32,25 @@ public class HediffCompProperties_MakeThoughtsStackeable : HediffCompProperties
     // ReSharper disable once InconsistentNaming
     public List<ThoughtDef> makeStackable;
 
+    //Every thought any hediff can make stackable, with the hediffs that do it. Filled from each comp's ResolveReferences
+    //at load, and only holds defs, so it stays valid between games.
+    public static readonly Dictionary<ThoughtDef, List<HediffDef>> HediffsMakingStackable = new();
+
     public HediffCompProperties_MakeThoughtsStackeable() => compClass = typeof(HediffComp_MakeThoughtsStackable);
+
+    public override void ResolveReferences(HediffDef parent)
+    {
+        base.ResolveReferences(parent);
+        if (makeStackable == null)
+            return;
+        foreach (var thought in makeStackable)
+        {
+            if (thought == null)
+                continue;
+            if (!HediffsMakingStackable.TryGetValue(thought, out var hediffs))
+                HediffsMakingStackable[thought] = hediffs = [];
+            if (!hediffs.Contains(parent))
+                hediffs.Add(parent);
+        }
+    }
 }
