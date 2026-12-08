@@ -130,4 +130,6 @@ public class MainTabWindow_Royalty : MainTabWindow
     {
         SearchWidget.noResultsMatched = !curTab.Worker.CheckSearch(SearchWidget.filter);
     }
+
+    public void Notify_HierarchyRefreshed() => curTab.Worker.Notify_HierarchyRefreshed();
 }

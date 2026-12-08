@@ -26,4 +26,6 @@ public class RoyaltyTabWorker
     public virtual bool CheckSearch(QuickSearchFilter filter) => false;
 
     public virtual void Notify_Open() { }
+
+    public virtual void Notify_HierarchyRefreshed() { }
 }

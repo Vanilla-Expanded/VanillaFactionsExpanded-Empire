@@ -21,12 +21,43 @@ public class RoyaltyTabWorker_Hierarchy : RoyaltyTabWorker
     private Vector2 scrollPos;
     private float viewWidth;
 
+    private WorldComponent_Hierarchy pawnsSource;
+    private bool pawnsOutOfOrder;
+
+    //The tab's own copy of the hierarchy, sorted for display. TitleHolders is only sorted when the hierarchy refreshes,
+    //and its order decides who gets promoted, so it isn't re-sorted from here.
+    private List<Pawn> Pawns
+    {
+        get
+        {
+            var hierarchy = WorldComponent_Hierarchy.Instance;
+            if (pawnsOutOfOrder || pawnsSource != hierarchy)
+            {
+                var empire = Faction.OfEmpire;
+                field.Clear();
+                foreach (var pawn in hierarchy.TitleHolders)
+                    if (pawn.royalty?.GetCurrentTitleInFaction(empire) != null)
+                        field.Add(pawn);
+                WorldComponent_Hierarchy.SortTitleHolders(field, empire);
+                pawnsSource = hierarchy;
+                pawnsOutOfOrder = false;
+            }
+
+            return field;
+        }
+    } = [];
+
     public override void Notify_Open()
     {
         base.Notify_Open();
         EmpireUtility.Notify_ColonistsChanged();
         WorldComponent_Hierarchy.Instance.RefreshPawns(false);
+        //The refresh above doesn't reach this tab when the window is opening, since the window isn't on the window stack
+        //until after PreOpen, so rebuild here
+        pawnsOutOfOrder = true;
     }
+
+    public override void Notify_HierarchyRefreshed() => pawnsOutOfOrder = true;
 
     public override void DoLeftBottom(Rect inRect)
     {
@@ -64,10 +95,11 @@ public class RoyaltyTabWorker_Hierarchy : RoyaltyTabWorker
         base.DoMainSection(inRect);
         pawnPos.Clear();
         titlePos.Clear();
-        var pawns = WorldComponent_Hierarchy.Instance.TitleHolders;
+        var pawns = Pawns;
         var viewRect = new Rect(0, 0, pawns.Count * 200f + 50f, inRect.height - 30f);
         var x = 5f;
         var curTitle = VFEE_DefOf.Freeholder;
+        var lastSeniority = int.MinValue;
         Widgets.DrawMenuSection(inRect);
         inRect = inRect.ContractedBy(3f);
         viewWidth = inRect.width;
@@ -78,6 +110,18 @@ public class RoyaltyTabWorker_Hierarchy : RoyaltyTabWorker
             const float pawnOffset = 25f;
             const float finalOffset = 175f;
 
+            //Titles can change while the tab is open (a colonist demoted or promoted, for example). A pawn who lost their
+            //title is skipped, and one out of place is still drawn there this frame; either way, the list is sorted again
+            //next frame, so each title stays in one group.
+            if (pawn.royalty?.GetCurrentTitleInFaction(Faction.OfEmpire)?.def is not { } title)
+            {
+                pawnsOutOfOrder = true;
+                continue;
+            }
+
+            if (title.seniority < lastSeniority) pawnsOutOfOrder = true;
+            lastSeniority = title.seniority;
+
             var shouldDraw = scrollPos.x - (pawnOffset + finalOffset) <= x && scrollPos.x + viewWidth >= x;
 
             if (shouldDraw && curTitle != VFEE_DefOf.Freeholder)
@@ -87,7 +131,6 @@ public class RoyaltyTabWorker_Hierarchy : RoyaltyTabWorker
                 GUI.color = Color.white;
             }
 
-            var title = pawn.royalty.GetCurrentTitleInFaction(Faction.OfEmpire).def;
             var titleExt = title.GetModExtension<RoyalTitleDefExtension>();
             if (curTitle != title)
             {
@@ -205,9 +248,12 @@ public class RoyaltyTabWorker_Hierarchy : RoyaltyTabWorker
     {
         highlight.Clear();
         if (!filter.Active) return true;
-        highlight.AddRange(WorldComponent_Hierarchy.Instance.TitleHolders.Where(p => filter.Matches(p.Name.ToStringFull)));
-        if (highlight.All(p => pawnPos[p] + 150f < scrollPos.x || pawnPos[p] > scrollPos.x + viewWidth) && highlight.Any())
-            scrollPos.x = highlight.Select(p => pawnPos[p]).OrderBy(x => x > scrollPos.x ? x - scrollPos.x : scrollPos.x - x + 10000f).First();
+        highlight.AddRange(Pawns.Where(p => filter.Matches(p.Name.ToStringFull)));
+        //Only pawns drawn last frame have a position: a search before the first draw, or one matching a pawn added or
+        //skipped since, has none for them
+        var positions = highlight.Where(pawnPos.ContainsKey).Select(p => pawnPos[p]).ToList();
+        if (positions.Any() && positions.All(x => x + 150f < scrollPos.x || x > scrollPos.x + viewWidth))
+            scrollPos.x = positions.OrderBy(x => x > scrollPos.x ? x - scrollPos.x : scrollPos.x - x + 10000f).First();
         return highlight.Any();
     }
 

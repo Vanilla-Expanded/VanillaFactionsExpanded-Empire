@@ -191,17 +191,20 @@ public class WorldComponent_Hierarchy : WorldComponent
         foreach (var colonist in EmpireUtility.AllColonistsWithTitle())
             if (colonist.royalty?.GetCurrentTitleInFaction(empire)?.def.seniority > 0)
                 TitleHolders.Add(colonist);
-        SortTitleHolders(empire);
+        SortTitleHolders(TitleHolders, empire);
+        //Only the open tab is told; the others rebuild when opened. Looked up on the window stack rather than through
+        //Find.MainTabsRoot, which casts to the in-game UI root and throws during world generation in the main menu.
+        Find.WindowStack.WindowOfType<MainTabWindow_Royalty>()?.Notify_HierarchyRefreshed();
     }
 
     // Sorts by seniority, then honor, then full name. The keys are read once per pawn rather than on every comparison,
-    // since the name is a new string each time it's read.
-    private void SortTitleHolders(Faction empire)
+    // since the name is a new string each time it's read. Also used by the Hierarchy tab for its own copy of the list.
+    public static void SortTitleHolders(List<Pawn> pawns, Faction empire)
     {
-        if (TitleHolders.Count <= 1) return;
+        if (pawns.Count <= 1) return;
 
         tmpSortKeys.Clear();
-        foreach (var pawn in TitleHolders)
+        foreach (var pawn in pawns)
             tmpSortKeys.Add((pawn, pawn.royalty?.GetCurrentTitleInFaction(empire)?.def.seniority ?? 0, pawn.royalty?.GetFavor(empire) ?? 0,
                 pawn.Name?.ToStringFull ?? string.Empty));
 
@@ -213,7 +216,7 @@ public class WorldComponent_Hierarchy : WorldComponent
             return result != 0 ? result : string.Compare(a.name, b.name, StringComparison.CurrentCulture);
         });
 
-        for (var i = 0; i < tmpSortKeys.Count; i++) TitleHolders[i] = tmpSortKeys[i].pawn;
+        for (var i = 0; i < tmpSortKeys.Count; i++) pawns[i] = tmpSortKeys[i].pawn;
         tmpSortKeys.Clear();
     }
 

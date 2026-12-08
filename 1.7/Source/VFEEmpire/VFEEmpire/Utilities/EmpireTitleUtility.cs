@@ -83,7 +83,8 @@ public static class EmpireTitleUtility
     {
         faction ??= Faction.OfEmpire;
         var totalHonor = pawn.royalty.GetFavor(faction);
-        var title = pawn.royalty.GetCurrentTitleInFaction(faction).def;
+        //Without a title, no title's cost has been paid, so the honor the pawn holds is all there is
+        if (pawn.royalty.GetCurrentTitleInFaction(faction)?.def is not { } title) return totalHonor;
         if (!FavorCache.TryGetValue((title, faction), out var favor))
         {
             favor = 0;
