@@ -36,9 +36,12 @@ public class GameComponent_Empire : GameComponent
     public override void GameComponentTick()
     {
         base.GameComponentTick();
-        if (Find.TickManager.TicksGame > checkTick && Deserter != null)
+        if (Find.TickManager.TicksGame > checkTick)
         {
             checkTick = Find.TickManager.TicksGame + 6000; //0 reason to check it often
+            //Checked after the interval is set: Deserter isn't cached while the faction is missing, so it was looked up
+            //every tick. A game can also have no Empire.
+            if (Deserter == null || Faction.OfEmpire == null) return;
             var hostileEmpire = Faction.OfEmpire.HostileTo(Faction.OfPlayer);
             var hostileDeserter = Deserter.HostileTo(Faction.OfPlayer);
             EmpireUtility.Notify_ColonistsChanged();
