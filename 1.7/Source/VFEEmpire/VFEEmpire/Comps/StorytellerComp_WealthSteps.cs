@@ -16,7 +16,6 @@ public class StorytellerComp_WealthSteps : StorytellerComp
     {
 //        Log.Message($"Interval! Target: {target}, Wealth: {target.PlayerWealthForStoryteller}\n"
 //                  + $"TickNextIncident: {TickNextIncident.TryGetValue(target, -1)}, LastWealth: {LastWealth.TryGetValue(target, -1f)}");
-        if (target is Map map) map.wealthWatcher.ForceRecount();
         if (TickNextIncident.TryGetValue(target, out var tick) && tick <= Find.TickManager.TicksGame)
         {
             TickNextIncident.Remove(target);
@@ -24,11 +23,15 @@ public class StorytellerComp_WealthSteps : StorytellerComp
             if (fi != null) yield return fi;
         }
 
-        if (!LastWealth.ContainsKey(target)) LastWealth.Add(target, target.PlayerWealthForStoryteller);
-        else if (LastWealth[target] + Props.wealthIncrease < target.PlayerWealthForStoryteller)
+        //Not recounted here: reading a map's wealth already recounts it once the last count is over 5000 ticks old, and
+        //the delay before the incident is hours longer than that. Forcing it on every storyteller interval (1000 ticks)
+        //went through all of the map's things for each map, and for maps whose storyteller wealth doesn't even use it.
+        var wealth = target.PlayerWealthForStoryteller;
+        if (!LastWealth.TryGetValue(target, out var value)) LastWealth.Add(target, wealth);
+        else if (value + Props.wealthIncrease < wealth)
         {
             TickNextIncident[target] = Find.TickManager.TicksGame + GenDate.TicksPerHour * Props.delayHours.RandomInRange;
-            LastWealth[target] = target.PlayerWealthForStoryteller;
+            LastWealth[target] = wealth;
         }
     }
 
