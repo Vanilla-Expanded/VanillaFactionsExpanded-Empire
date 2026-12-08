@@ -77,16 +77,18 @@ public class TerrorismWorker
 {
     public virtual bool AppliesTo(Lord parent)
     {
-        if (parent.faction.HostileTo(Faction.OfPlayer)) return false;
-        if (!parent.lordManager.map.mapPawns.FreeColonistsSpawned.Any(p =>
-                (p.royalty.GetCurrentTitle(Faction.OfEmpire)?.seniority ?? 0) > RoyalTitleDefOf.Knight.seniority)) return false;
-        // Lord must have at least one deserter, but also must not be entirely deserters
+        // Lords can be made without a faction, and a group with no faction can't be the deserters' cover anyway
+        if (parent.faction == null || parent.faction.HostileTo(Faction.OfPlayer)) return false;
+        // Lord must have at least one deserter, but also must not be entirely deserters.
+        // Checked before the colonists, since almost no lord has a deserter in it.
         var flag1 = false;
         var flag2 = false;
         foreach (var pawn in parent.ownedPawns)
             if (pawn.IsDeserter()) flag1 = true;
             else flag2 = true;
-        return flag1 && flag2;
+        if (!flag1 || !flag2) return false;
+        return parent.lordManager.map.mapPawns.FreeColonistsSpawned.Any(p =>
+            (p.royalty?.GetCurrentTitle(Faction.OfEmpire)?.seniority ?? 0) > RoyalTitleDefOf.Knight.seniority);
     }
 }
 
