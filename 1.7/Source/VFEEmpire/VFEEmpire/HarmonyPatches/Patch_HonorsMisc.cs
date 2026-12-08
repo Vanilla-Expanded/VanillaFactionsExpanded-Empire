@@ -16,7 +16,7 @@ public static class Patch_HonorsMisc
     [HarmonyPrefix]
     public static bool Prefix_Interval(SkillRecord __instance)
     {
-        return __instance.Pawn.Honors() is not { } honors || honors.Honors.All(h => h.def.removeLoss != __instance.def);
+        return __instance.Pawn.Honors() is not { } honors || !honors.AnyHonorRemovesLoss(__instance.def);
     }
 
     [HarmonyPatch(typeof(Pawn), nameof(Pawn.CombinedDisabledWorkTags), MethodType.Getter)]

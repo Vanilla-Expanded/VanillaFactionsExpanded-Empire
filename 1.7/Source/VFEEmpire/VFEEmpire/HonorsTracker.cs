@@ -15,6 +15,15 @@ public class HonorsTracker : IExposable
     public IEnumerable<Honor> AllHonors => honors.Concat(pendingHonors);
     public IEnumerable<Honor> PendingHonors => pendingHonors;
 
+    //Called for each of the pawn's skills on every skill interval, so it loops instead of using LINQ
+    public bool AnyHonorRemovesLoss(SkillDef skill)
+    {
+        for (var i = 0; i < honors.Count; i++)
+            if (honors[i].def.removeLoss == skill)
+                return true;
+        return false;
+    }
+
     public void ExposeData()
     {
         Scribe_Collections.Look(ref honors, nameof(honors), LookMode.Deep);
