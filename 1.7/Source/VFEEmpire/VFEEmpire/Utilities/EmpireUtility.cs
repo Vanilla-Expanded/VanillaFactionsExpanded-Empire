@@ -2,6 +2,7 @@
 using System.Linq;
 using RimWorld;
 using RimWorld.QuestGen;
+using VEF.Utils;
 using Verse;
 using Verse.AI.Group;
 
@@ -21,7 +22,7 @@ public static class EmpireUtility
 
     public static RoyalTitleDefExtension Ext(this RoyalTitleDef def) => def.GetModExtension<RoyalTitleDefExtension>();
 
-    public static MapComponent_RoyaltyTracker RoyaltyTracker(this Map map) => map.GetComponent<MapComponent_RoyaltyTracker>();
+    public static MapComponent_RoyaltyTracker RoyaltyTracker(this Map map) => FastMapComp<MapComponent_RoyaltyTracker>.Get(map);
 
     public static Pawn GenerateNoble(RoyalTitleDef titleDef)
     {
@@ -67,7 +68,7 @@ public static class EmpireUtility
     private static bool IsColonistWithTitle(this Pawn p) =>
         p.royalty != null && p.royalty.HasAnyTitleIn(Faction.OfEmpire) && p.IsColonist && !p.Dead && !p.IsPrisoner && !p.IsSlave && !p.IsQuestLodger();
 
-    public static TerrorismLord Terrorism(this Lord lord) => lord.lordManager?.map?.GetComponent<MapComponent_Terrorism>()?.GetTerrorismFor(lord);
+    public static TerrorismLord Terrorism(this Lord lord) => FastMapComp<MapComponent_Terrorism>.Get(lord.lordManager?.map)?.GetTerrorismFor(lord);
 
     public static void SendApertif(this Map map)
     {

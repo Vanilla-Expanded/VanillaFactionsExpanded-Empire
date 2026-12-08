@@ -35,7 +35,7 @@ public static class Patch_Lords
     public static void MakeNewLord_Postfix(Map map, Lord __result, bool __state)
     {
         if (__state || callbackDepth > 0 || __result == null) return;
-        map.GetComponent<MapComponent_Terrorism>()?.Notify_LordCreated(__result);
+        FastMapComp<MapComponent_Terrorism>.Get(map)?.Notify_LordCreated(__result);
     }
 
     [HarmonyPatch(typeof(LordManager))]
@@ -43,7 +43,7 @@ public static class Patch_Lords
     [HarmonyPostfix]
     public static void RemoveLord_Prefix(LordManager __instance, Lord oldLord)
     {
-        __instance.map.GetComponent<MapComponent_Terrorism>().Notify_LordDestroyed(oldLord);
+        FastMapComp<MapComponent_Terrorism>.Get(__instance.map)?.Notify_LordDestroyed(oldLord);
     }
 
     [HarmonyPatch(typeof(Lord))]
