@@ -100,6 +100,9 @@ public class RoyaltyTabWorker_Hierarchy : RoyaltyTabWorker
         var x = 5f;
         var curTitle = VFEE_DefOf.Freeholder;
         var lastSeniority = int.MinValue;
+        //Test-runs the whole quest script, so it's checked at most once per frame, and only once a pawn gets that far.
+        //The call only checks if there's a noble pawn and player faction isn't hostile with Empire.
+        bool? canInviteAny = null;
         Widgets.DrawMenuSection(inRect);
         inRect = inRect.ContractedBy(3f);
         viewWidth = inRect.width;
@@ -208,7 +211,7 @@ public class RoyaltyTabWorker_Hierarchy : RoyaltyTabWorker
 
                 if (!pawn.Faction.IsPlayerSafe() && !pawn.Downed && title.CanInvite() &&
                     pawn.IsWorldPawn() && Find.WorldPawns.GetSituation(pawn) != WorldPawnSituation.ReservedByQuest &&
-                    VFEE_DefOf.VFEE_NobleVisit.CanRun(35f, Find.World) &&
+                    (canInviteAny ??= VFEE_DefOf.VFEE_NobleVisit.CanRun(35f, Find.World)) &&
                     Widgets.ButtonText(buttonRect, "VFEE.Invite".Translate()))
                     Find.WindowStack.Add(new FloatMenu(EmpireUtility.AllColonistsWithTitle()
                        .Select(p =>

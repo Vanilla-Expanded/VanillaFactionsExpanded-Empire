@@ -28,7 +28,7 @@ public class QuestNode_Root_NobleVisit : QuestNode
     protected override bool TestRunInt(Slate slate)
     {
         var map = QuestGen_Get.GetMap();
-        return map != null && map.mapPawns.FreeColonistsSpawned.Select(x => x.royalty.MostSeniorTitle).Any(x => x != null) && !Faction.OfPlayer.HostileTo(Faction.OfEmpire);
+        return map != null && !Faction.OfPlayer.HostileTo(Faction.OfEmpire) && map.mapPawns.FreeColonistsSpawned.Select(x => x.royalty.MostSeniorTitle).Any(x => x != null);
     }
 
     protected override void RunInt()
