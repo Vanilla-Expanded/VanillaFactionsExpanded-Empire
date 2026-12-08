@@ -344,14 +344,18 @@ public class LordJob_Parade : LordJob_Ritual, ILordJobGuestsLeaveOnShuttle
             if (music == null) music = InternalDefOf.VFEE_Parade_Sustainer_01.TrySpawnSustainer(SoundInfo.InMap(stellarch, MaintenanceType.PerTick));
             music?.Maintain();
             CheckForEffect();
-            foreach (var effecter in effecters.ToList())
+            //Backwards, so finished effecters can be removed without copying the list every tick
+            for (var i = effecters.Count - 1; i >= 0; i--)
+            {
+                var effecter = effecters[i];
                 if (effecter.duration > 0)
                 {
                     effecter.effect.EffectTick(effecter.TargetA, effecter.TargetB);
                     effecter.duration--;
                 }
                 else
-                    effecters.Remove(effecter);
+                    effecters.RemoveAt(i);
+            }
 
             if (duration / stops.Count - ticksThisRotation <= 0 && AtDestination)
             {
