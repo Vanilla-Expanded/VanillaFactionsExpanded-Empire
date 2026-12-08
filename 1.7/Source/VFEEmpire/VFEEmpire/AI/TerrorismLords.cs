@@ -37,13 +37,15 @@ public class TerrorismLord_Assassination : TerrorismLord
         base.Notify_TriggerSignal(signal);
         if (signal.type == TriggerSignalType.Memo && signal.memo == "TravelArrived")
         {
+            //The colonists may all have left the map by the time the group arrives.
+            //The deserters then stay with the group instead.
+            var target = Parent.Map.mapPawns.FreeColonistsSpawned
+               .MaxByWithFallback(pawn => pawn?.royalty?.GetCurrentTitle(Faction.OfEmpire)?.seniority ?? 0);
+            if (target == null) return;
             var deserters = Deserters;
             Parent.RemovePawns(deserters);
             Patch_Lords.IgnoreNext();
-            LordMaker.MakeNewLord(Parent.faction,
-                new LordJob_Assassinate(Parent.Map.mapPawns.FreeColonistsSpawned
-                   .OrderByDescending(pawn => pawn?.royalty?.GetCurrentTitle(Faction.OfEmpire)?.seniority ?? 0)
-                   .First(), EmpireUtility.Deserters), Parent.Map, deserters);
+            LordMaker.MakeNewLord(Parent.faction, new LordJob_Assassinate(target, EmpireUtility.Deserters), Parent.Map, deserters);
         }
     }
 }
