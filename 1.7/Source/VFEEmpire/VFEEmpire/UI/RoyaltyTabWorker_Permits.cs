@@ -118,27 +118,32 @@ public class RoyaltyTabWorker_Permits : RoyaltyTabWorker
         return a + a * PermitOptionSpacing;
     }
 
+    //Whether the permit is the selected one, or anywhere in its chain of prerequisites or upgrades
+    private bool InSelectedChain(RoyalTitlePermitDef permit) =>
+        selectedPermit != null && (permit == selectedPermit || selectedPermit.IsUpgradeOf(permit) || permit.IsUpgradeOf(selectedPermit));
+
     private void DrawLines()
     {
         var start = default(Vector2);
         var end = default(Vector2);
-        foreach (var royalTitlePermitDef in DefDatabase<RoyalTitlePermitDef>.AllDefsListForReading)
-            if (CanDrawPermit(royalTitlePermitDef))
-            {
-                var vector = DrawPosition(royalTitlePermitDef);
-                start.x = vector.x;
-                start.y = vector.y + 25f;
-                var prerequisite = royalTitlePermitDef.prerequisite;
-                if (prerequisite != null)
+        //Highlighted lines are drawn in a second pass, so the other lines never cover them
+        for (var pass = 0; pass < 2; pass++)
+            foreach (var royalTitlePermitDef in DefDatabase<RoyalTitlePermitDef>.AllDefsListForReading)
+                if (CanDrawPermit(royalTitlePermitDef))
                 {
+                    var prerequisite = royalTitlePermitDef.prerequisite;
+                    if (prerequisite == null) continue;
+                    //Vanilla only highlights the lines next to the selected permit, but this mod has longer chains
+                    var highlighted = InSelectedChain(royalTitlePermitDef) && InSelectedChain(prerequisite);
+                    if (highlighted != (pass == 1)) continue;
+                    var vector = DrawPosition(royalTitlePermitDef);
+                    start.x = vector.x;
+                    start.y = vector.y + 25f;
                     var vector2 = DrawPosition(prerequisite);
                     end.x = vector2.x + 200f;
                     end.y = vector2.y + 25f;
-                    Widgets.DrawLine(start, end, selectedPermit == royalTitlePermitDef || selectedPermit == prerequisite
-                        ? TexUI.HighlightLineResearchColor
-                        : TexUI.DefaultLineResearchColor, 2f);
+                    Widgets.DrawLine(start, end, highlighted ? TexUI.HighlightLineResearchColor : TexUI.DefaultLineResearchColor, 2f);
                 }
-            }
     }
 
     private void DoRightRect(Rect rect, Pawn pawn)

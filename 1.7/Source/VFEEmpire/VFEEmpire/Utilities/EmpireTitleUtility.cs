@@ -108,8 +108,37 @@ public static class EmpireTitleUtility
     public static bool Unlocked(this RoyalTitlePermitDef permit, Pawn pawn, Faction faction = null)
     {
         faction ??= Faction.OfEmpire;
-        return pawn.royalty.HasPermit(permit, faction) ||
-               pawn.royalty.AllFactionPermits.Any(t => t.Permit.prerequisite == permit && t.Faction == faction);
+        return pawn.royalty.HasPermit(permit, faction) || permit.IsInChainOfHeldPermit(pawn, faction);
+    }
+
+    //Vanilla only checks whether a held permit has this one as its direct prerequisite, as no vanilla chain is longer than 2.
+    //Upgrading a permit removes its prerequisite, so with longer chains, every permit further down the chain of a held one
+    //also has to count, or it can be picked (and paid for) again
+    public static bool IsInChainOfHeldPermit(this RoyalTitlePermitDef permit, Pawn pawn, Faction faction)
+    {
+        var permits = pawn.royalty?.AllFactionPermits;
+        if (permits == null) return false;
+        for (var i = 0; i < permits.Count; i++)
+        {
+            if (permits[i].Faction != faction) continue;
+            if (permits[i].Permit.IsUpgradeOf(permit)) return true;
+        }
+
+        return false;
+    }
+
+    //Whether the permit has the other one anywhere in its prerequisite chain
+    public static bool IsUpgradeOf(this RoyalTitlePermitDef permit, RoyalTitlePermitDef other)
+    {
+        var current = permit?.prerequisite;
+        //Same iteration limit as vanilla's GetPermitPoints, in case of a prerequisite loop
+        for (var limit = 200; current != null && limit > 0; limit--)
+        {
+            if (current == other) return true;
+            current = current.prerequisite;
+        }
+
+        return false;
     }
 
     public static void RemoveFavor(this Pawn_RoyaltyTracker royalty, Faction faction, int amount)
