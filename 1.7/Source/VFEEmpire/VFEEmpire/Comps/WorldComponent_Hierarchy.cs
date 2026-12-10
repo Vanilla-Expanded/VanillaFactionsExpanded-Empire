@@ -22,7 +22,7 @@ public class WorldComponent_Hierarchy : WorldComponent
     // Generating a noble is slow (often 10 ms or more), so a refresh doesn't make all the missing ones at once. Promotions
     // still happen right away, so the top ranks stay full. The titles of the gaps left at the bottom go in this queue,
     // highest first, and are filled one pawn per GenerationInterval. Every refresh rebuilds it from scratch, so it's
-    // not saved: FinalizeInit runs a refresh after loading to fill it again.
+    // not saved: once a load finishes, InitializeHierarchy runs a refresh to fill it again.
     private readonly List<RoyalTitleDef> generationQueue = [];
     private const int GenerationInterval = 600;
     private const int GenerationTickOffset = 337;
@@ -52,6 +52,21 @@ public class WorldComponent_Hierarchy : WorldComponent
         base.FinalizeInit(fromLoad);
         EmpireUtility.Notify_ColonistsChanged();
 
+        // When loading, the world's FinalizeInit runs before cross-references are resolved and before post-load init.
+        // TitleHolders is still empty then, faction relations and titles aren't set up yet, and any pawn generated
+        // would be dropped from TitleHolders when the saved references are resolved. Wait for the load to finish.
+        if (fromLoad)
+            LongEventHandler.ExecuteWhenFinished(() =>
+            {
+                // Loading failed or another game started in the meantime
+                if (Instance == this && Current.Game?.World == world)
+                    InitializeHierarchy();
+            });
+        else InitializeHierarchy();
+    }
+
+    private void InitializeHierarchy()
+    {
         // If no empire, skip the startup.
         var empireNull = Faction.OfEmpire == null;
         if (empireNull)
@@ -322,7 +337,9 @@ public class WorldComponent_Hierarchy : WorldComponent
         base.ExposeData();
         Scribe_Collections.Look(ref TitleHolders, "titleHolders", LookMode.Reference);
         Scribe_Values.Look(ref initialized, nameof(initialized));
-        Scribe_Values.Look(ref releasedFormerNobles, nameof(releasedFormerNobles));
+        // Saved under a new name so the release runs again. v3.03 ran it before references were resolved on load,
+        // when ForcefullyKeptPawns was still empty, so it released nobody but still marked the save as done.
+        Scribe_Values.Look(ref releasedFormerNobles, "releasedFormerNoblesAfterLoad");
     }
 
     private void CleanupTitleHolders(bool isDailyCheck)
