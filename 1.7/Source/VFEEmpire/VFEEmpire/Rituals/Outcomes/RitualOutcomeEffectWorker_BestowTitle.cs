@@ -44,7 +44,7 @@ public class RitualOutcomeEffectWorker_BestowTitle : RitualOutcomeEffectWorker_F
         {
             var honor = title.GetNextTitle(empire).favorCost;
             var factor = outcome.BestPositiveOutcome(jobRitual) ? 0.25f : 0.1f;
-            honor = Mathf.Min(1, Mathf.RoundToInt(honor * factor));
+            honor = Mathf.Max(1, Mathf.RoundToInt(honor * factor));
             recipient.royalty.GainFavor(empire, honor);
         }
 
